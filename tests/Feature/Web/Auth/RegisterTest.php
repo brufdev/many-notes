@@ -52,6 +52,20 @@ it('fails to register a user using an existing email', function (): void {
     $response->assertSessionHasErrors('email');
 });
 
+it('fails to register a user using an email without a valid domain', function (): void {
+    $password = fake()->password(8);
+
+    $response = $this->post(route('register'), [
+        'name' => fake()->name(),
+        'email' => 'alice@localhost',
+        'password' => $password,
+        'password_confirmation' => $password,
+    ]);
+
+    $this->assertGuest();
+    $response->assertSessionHasErrors('email');
+});
+
 it('sets the first registered user as Super Admin and the rest as User', function (): void {
     $user1 = new CreateUser()->handle([
         'name' => fake()->name(),

@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Email;
 use Inertia\ExceptionResponse;
 use Inertia\Inertia;
 use Override;
@@ -47,6 +49,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->configureDates();
         $this->configureModels();
         $this->configureResources();
+        $this->configureValidation();
         $this->configureVite();
         $this->configureSocialite();
         $this->configureInertiaExceptions();
@@ -101,6 +104,14 @@ final class AppServiceProvider extends ServiceProvider
     private function configureResources(): void
     {
         JsonResource::withoutWrapping();
+    }
+
+    /** Configure the application's validation rules. */
+    private function configureValidation(): void
+    {
+        Email::defaults(fn(): Email => Rule::email()
+            ->withNativeValidation()
+            ->rules(['string', 'max:255', 'lowercase']));
     }
 
     /** Configure the application's Vite instance. */

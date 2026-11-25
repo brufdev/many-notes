@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 final readonly class CreateUser
 {
@@ -19,7 +20,7 @@ final readonly class CreateUser
             : UserRole::USER;
 
         $user = User::create($attributes);
-        new ProcessDiskVault()->handle($user, base_path('assets/Starter Vault'));
+        DB::afterCommit(fn() => app(ProcessDiskVault::class)->handle($user, base_path('assets/Starter Vault')));
 
         return $user;
     }

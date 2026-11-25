@@ -4,21 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\CreateUser;
 use App\Actions\GetAvailableOAuthProviders;
 use App\Actions\IsLocalAuthEnabled;
+use App\Actions\IsValidEmail;
+use App\Actions\ResolveOAuthUser;
 use App\Enums\OAuthProvider;
+use App\Exceptions\OAuthLoginFailed;
 use App\Http\Requests\Auth\OAuthRequest;
-use App\Models\Setting;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Support\AvailableOAuthProvider;
 use Exception;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Laravel\Socialite\Facades\Socialite;
 use SocialiteProviders\Azure\User as AzureUser;
@@ -56,8 +57,9 @@ final readonly class OAuthController
 
     public function store(
         OAuthRequest $request,
-        CreateUser $createUser,
         IsLocalAuthEnabled $isLocalAuthEnabled,
+        IsValidEmail $isValidEmail,
+        ResolveOAuthUser $resolveOAuthUser,
     ): Redirector|RedirectResponse {
         try {
             $provider = $request->safe()->string('provider')->value();
@@ -69,12 +71,10 @@ final readonly class OAuthController
                 $userEmail = $socialUser->getMail();
             } else {
                 $socialUser = $socialProvider->user();
-                $userEmail = $socialUser->getEmail() ?? '';
+                $userEmail = $socialUser->getEmail();
             }
 
-            $userName = $socialUser->getName()
-                ?? $socialUser->getNickname()
-                ?? explode('@', (string) $userEmail)[0];
+            $userName = $socialUser->getName() ?? $socialUser->getNickname();
         } catch (Exception $exception) {
             report($exception);
 
@@ -83,57 +83,55 @@ final readonly class OAuthController
             return redirect(route('login', absolute: false));
         }
 
-        if (!filter_var($userEmail, FILTER_VALIDATE_EMAIL)) {
-            Inertia::flash('error', __('No email address found.'));
+        $userEmail = is_string($userEmail) && $userEmail !== '' ? mb_strtolower($userEmail) : null;
+        $userName = is_string($userName) && $userName !== '' ? $userName : null;
 
-            return redirect(route('login', absolute: false));
-        }
-
-        $userEmail = mb_strtolower((string) $userEmail);
-
-        $socialAccount = SocialAccount::firstOrNew([
+        $socialAccount = SocialAccount::query()->firstOrNew([
             'provider_name' => $provider,
             'provider_user_id' => $socialUser->getId(),
         ]);
 
-        if (!$socialAccount->exists) {
-            $user = User::query()->whereRaw('LOWER(email) = LOWER(?)', [$userEmail])->first();
+        if ($socialAccount->exists) {
+            $user = $socialAccount->user;
+        } else {
+            try {
+                $user = DB::transaction(function () use (
+                    $resolveOAuthUser,
+                    $socialAccount,
+                    $userEmail,
+                    $userName,
+                ): User {
+                    $user = $resolveOAuthUser->handle($userEmail, $userName);
+                    $socialAccount->user()->associate($user)->save();
 
-            if (!$user) {
-                if (!app(Setting::class)->registration) {
-                    Inertia::flash('error', __('Registration is currently disabled.'));
+                    return $user;
+                });
+            } catch (OAuthLoginFailed $exception) {
+                Inertia::flash('error', $exception->getMessage());
 
-                    return redirect(route('login', absolute: false));
-                }
+                return redirect(route('login', absolute: false));
+            } catch (UniqueConstraintViolationException) {
+                Inertia::flash('error', __('An error occurred while authenticating.'));
 
-                $user = $createUser->handle([
-                    'name' => $userName,
-                    'email' => $userEmail,
-                    'password' => Hash::make(Str::random(32)),
-                ]);
+                return redirect(route('login', absolute: false));
             }
-
-            $socialAccount->user()->associate($user);
         }
 
-        /** @phpstan-ignore-next-line */
-        $socialAccount->refresh_token = $socialUser->refreshToken ?? null;
-        /** @phpstan-ignore-next-line */
-        $socialAccount->token_expires_at = now()->addSeconds($socialUser->expiresIn ?? 0);
-        $socialAccount->save();
-
-        /** @var User $user */
-        $user = $socialAccount->user;
-
         if (!$isLocalAuthEnabled->handle()) {
-            $isEmailTaken = User::query()
+            $attributes = $userName === null ? [] : ['name' => $userName];
+
+            $canUpdateEmail = $isValidEmail->handle($userEmail) && !User::query()
                 ->whereKeyNot($user->id)
                 ->whereRaw('LOWER(email) = LOWER(?)', [$userEmail])
                 ->exists();
 
-            $user->update($isEmailTaken
-                ? ['name' => $userName]
-                : ['name' => $userName, 'email' => $userEmail]);
+            if ($canUpdateEmail) {
+                $attributes['email'] = $userEmail;
+            }
+
+            if ($attributes !== []) {
+                $user->update($attributes);
+            }
         }
 
         Auth::login($user, true);

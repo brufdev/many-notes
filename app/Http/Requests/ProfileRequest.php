@@ -8,6 +8,7 @@ use App\Actions\IsLocalAuthEnabled;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Email;
 use Illuminate\Validation\Rules\Unique;
 
 final class ProfileRequest extends FormRequest
@@ -19,9 +20,7 @@ final class ProfileRequest extends FormRequest
         return $isLocalAuthEnabled->handle();
     }
 
-    /**
-     * @return array<string, array<int, string|Unique>>
-     */
+    /** @return array<string, array<int, string|Unique|Email>> */
     public function rules(): array
     {
         /** @var User $user */
@@ -34,7 +33,7 @@ final class ProfileRequest extends FormRequest
                 'string',
                 'max:255',
                 'lowercase',
-                'email',
+                $this->input('email') === $user->email ? 'email' : Email::default(),
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
         ];
