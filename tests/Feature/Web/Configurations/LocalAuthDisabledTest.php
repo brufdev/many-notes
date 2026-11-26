@@ -27,11 +27,9 @@ it('redirects the user to the OAuth authentication page', function (): void {
     $response->assertRedirect($targetUrl);
 });
 
-it('updates the user name and email on OAuth login', function (): void {
+it('keeps the user name and email on OAuth login', function (): void {
     $user = User::factory()->create();
     $providerUserId = fake()->randomNumber(9, true);
-    $newName = fake()->name();
-    $newEmail = fake()->email();
     $user->socialAccounts()->create([
         'provider_name' => 'github',
         'provider_user_id' => $providerUserId,
@@ -40,37 +38,9 @@ it('updates the user name and email on OAuth login', function (): void {
     $abstractUser->shouldReceive('getId')
         ->andReturn($providerUserId)
         ->shouldReceive('getName')
-        ->andReturn($newName)
+        ->andReturn(fake()->name())
         ->shouldReceive('getEmail')
-        ->andReturn($newEmail);
-    $provider = Mockery::mock(Provider::class);
-    $provider->shouldReceive('user')->andReturn($abstractUser);
-    Socialite::shouldReceive('driver')->with('github')->andReturn($provider);
-
-    $response = $this->get(route('oauth.store', ['provider' => 'github']));
-
-    $this->assertAuthenticatedAs($user);
-    expect($user->refresh()->name)->toBe($newName);
-    expect($user->email)->toBe($newEmail);
-    $response->assertRedirect(route('vaults.index'));
-});
-
-it('keeps the user email on OAuth login if another user has it', function (): void {
-    $user = User::factory()->create();
-    $otherUser = User::factory()->create();
-    $providerUserId = fake()->randomNumber(9, true);
-    $newName = fake()->name();
-    $user->socialAccounts()->create([
-        'provider_name' => 'github',
-        'provider_user_id' => $providerUserId,
-    ]);
-    $abstractUser = Mockery::mock(SocialiteUser::class);
-    $abstractUser->shouldReceive('getId')
-        ->andReturn($providerUserId)
-        ->shouldReceive('getName')
-        ->andReturn($newName)
-        ->shouldReceive('getEmail')
-        ->andReturn(mb_strtoupper($otherUser->email));
+        ->andReturn(fake()->email());
     $provider = Mockery::mock(Provider::class);
     $provider->shouldReceive('user')->andReturn($abstractUser);
     Socialite::shouldReceive('driver')->with('github')->andReturn($provider);
@@ -79,9 +49,27 @@ it('keeps the user email on OAuth login if another user has it', function (): vo
 
     $freshUser = $user->fresh();
     $this->assertAuthenticatedAs($user);
-    expect($freshUser->name)->toBe($newName);
+    expect($freshUser->name)->toBe($user->name);
     expect($freshUser->email)->toBe($user->email);
     $response->assertRedirect(route('vaults.index'));
+});
+
+it('updates the profile', function (): void {
+    $user = User::factory()->create();
+    $newName = fake()->name();
+    $newEmail = fake()->email();
+
+    $this->actingAs($user);
+
+    $response = $this->patch(route('profile.update'), [
+        'name' => $newName,
+        'email' => $newEmail,
+    ]);
+
+    $freshUser = $user->fresh();
+    expect($freshUser->name)->toBe($newName);
+    expect($freshUser->email)->toBe($newEmail);
+    $response->assertOk();
 });
 
 it('logs out the user and redirects to the post_logout_redirect_uri', function (): void {
@@ -178,16 +166,11 @@ it('does not allow to reset the password', function (): void {
     $response->assertNotFound();
 });
 
-it('does not allow to update the profile and password', function (): void {
+it('does not allow to update the password', function (): void {
     $user = User::factory()->create();
     $newPassword = fake()->password(8);
 
     $this->actingAs($user);
-
-    $this->patch(route('profile.update'), [
-        'name' => fake()->name(),
-        'email' => fake()->email(),
-    ])->assertForbidden();
 
     $response = $this->patch(route('password.update'), [
         'current_password' => 'password',
@@ -195,9 +178,6 @@ it('does not allow to update the profile and password', function (): void {
         'password_confirmation' => $newPassword,
     ]);
 
-    $freshUser = $user->fresh();
-    expect($freshUser->name)->toBe($user->name);
-    expect($freshUser->email)->toBe($user->email);
-    expect(Hash::check($newPassword, $freshUser->password))->toBeFalse();
+    expect(Hash::check($newPassword, $user->fresh()->password))->toBeFalse();
     $response->assertForbidden();
 });

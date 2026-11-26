@@ -6,11 +6,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\FetchOAuthIdentity;
 use App\Actions\GetOAuthRedirectUrl;
-use App\Actions\IsLocalAuthEnabled;
-use App\Actions\IsValidEmail;
 use App\Actions\LinkOAuthAccount;
 use App\Actions\ResolveOAuthUser;
-use App\Data\OAuthIdentity;
 use App\Exceptions\OAuthLoginFailed;
 use App\Http\Requests\Auth\OAuthRequest;
 use App\Models\User;
@@ -32,7 +29,6 @@ final readonly class OAuthController
 
     public function store(
         OAuthRequest $request,
-        IsLocalAuthEnabled $isLocalAuthEnabled,
         FetchOAuthIdentity $fetchOAuthIdentity,
         LinkOAuthAccount $linkOAuthAccount,
         ResolveOAuthUser $resolveOAuthUser,
@@ -61,33 +57,11 @@ final readonly class OAuthController
             return $this->fail($currentUser, $exception->getMessage());
         }
 
-        if (!$isLocalAuthEnabled->handle()) {
-            $this->syncUser($user, $identity);
-        }
-
         Auth::login($user, true);
 
         $request->session()->regenerate();
 
         return $this->redirectHome($user);
-    }
-
-    private function syncUser(User $user, OAuthIdentity $identity): void
-    {
-        $attributes = $identity->name === null ? [] : ['name' => $identity->name];
-
-        $canUpdateEmail = app(IsValidEmail::class)->handle($identity->email) && !User::query()
-            ->whereKeyNot($user->id)
-            ->whereRaw('LOWER(email) = LOWER(?)', [$identity->email])
-            ->exists();
-
-        if ($canUpdateEmail) {
-            $attributes['email'] = $identity->email;
-        }
-
-        if ($attributes !== []) {
-            $user->update($attributes);
-        }
     }
 
     private function fail(?User $user, string $error): RedirectResponse

@@ -6,11 +6,9 @@ import SecondaryButton from '@/components/ui/SecondaryButton.vue';
 import { useModalManager } from '@/composables/useModalManager';
 import { useRequest } from '@/composables/useRequest';
 import { useToast } from '@/composables/useToast';
-import { useSettingStore } from '@/stores/setting';
 import { useUserStore } from '@/stores/user';
 import { User } from '@/types';
 
-const settingStore = useSettingStore();
 const userStore = useUserStore();
 const { closeModal } = useModalManager();
 const { createToast } = useToast();
@@ -46,7 +44,6 @@ const handleSubmit = () => {
             type="text"
             placeholder="Name"
             :error="form.errors.name"
-            :disabled="!settingStore.local_auth_enabled"
             required
             autofocus
         />
@@ -56,10 +53,9 @@ const handleSubmit = () => {
             type="email"
             placeholder="Email"
             :error="form.errors.email"
-            :disabled="!settingStore.local_auth_enabled"
             required
         />
-        <div v-if="settingStore.local_auth_enabled" class="flex justify-end gap-2 py-1">
+        <div class="flex justify-end gap-2 py-1">
             <SecondaryButton @click="closeModal">Cancel</SecondaryButton>
             <Submit label="Save" :processing="form.processing" />
         </div>
