@@ -31,3 +31,15 @@ export interface AppNotification<T = Record<string, unknown>> {
     type: string;
     data: T;
 }
+
+export interface LinkedAccount {
+    id: number;
+    provider: string;
+    email: string | null;
+    last_used_at: string | null;
+}
+
+export interface OAuthProviderOption {
+    name: string;
+    value: string;
+}

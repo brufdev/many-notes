@@ -2,6 +2,7 @@
 import ModalManager from '@/components/modal/ModalManager.vue';
 import Toast from '@/components/toast/Toast.vue';
 import Spinner from '@/icons/Spinner.vue';
+import { useToast } from '@/composables/useToast';
 import { useLayoutStore } from '@/stores/layout';
 import { useNotificationStore } from '@/stores/notification';
 import { hydrateStoresFromPageProps } from '@/inertia/hydrateStores';
@@ -14,10 +15,25 @@ import AppLayout from './AppLayout.vue';
 const page = usePage();
 const layoutStore = useLayoutStore();
 const notificationStore = useNotificationStore();
+const { createToast } = useToast();
 
 watch(
     () => page.props.app,
     () => hydrateStoresFromPageProps(page.props),
+    { immediate: true }
+);
+
+watch(
+    () => page.flash,
+    flash => {
+        if (flash.status) {
+            createToast(flash.status, 'success');
+        }
+
+        if (flash.error) {
+            createToast(flash.error, 'error');
+        }
+    },
     { immediate: true }
 );
 

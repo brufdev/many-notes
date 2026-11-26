@@ -22,7 +22,8 @@ it('successfully authenticates a linked user', function (): void {
         'last_visited_url' => route('vaults.show', ['vault' => 1], false),
     ]);
     $providerUserId = fake()->randomNumber(9, true);
-    $user->socialAccounts()->create([
+    $providerEmail = fake()->email();
+    $socialAccount = $user->socialAccounts()->create([
         'provider_name' => 'github',
         'provider_user_id' => $providerUserId,
     ]);
@@ -32,14 +33,17 @@ it('successfully authenticates a linked user', function (): void {
         ->shouldReceive('getName')
         ->andReturn($user->name)
         ->shouldReceive('getEmail')
-        ->andReturn(fake()->email());
+        ->andReturn(mb_strtoupper($providerEmail));
     $provider = Mockery::mock(Provider::class);
     $provider->shouldReceive('user')->andReturn($abstractUser);
     Socialite::shouldReceive('driver')->with('github')->andReturn($provider);
 
     $response = $this->get(route('oauth.store', ['provider' => 'github']));
 
+    $freshSocialAccount = $socialAccount->fresh();
     $this->assertAuthenticatedAs($user);
+    expect($freshSocialAccount->email)->toBe(mb_strtolower($providerEmail));
+    expect($freshSocialAccount->last_used_at)->not->toBeNull();
     $response->assertRedirect(route('vaults.show', ['vault' => 1]));
 });
 

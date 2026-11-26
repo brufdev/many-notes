@@ -27,6 +27,8 @@ return new class extends Migration
 
         Schema::table('social_accounts', function (Blueprint $table): void {
             $table->unique(['provider_name', 'provider_user_id']);
+            $table->string('email')->nullable()->after('provider_user_id');
+            $table->timestamp('last_used_at')->nullable()->after('email');
             $table->dropColumn(['refresh_token', 'token_expires_at']);
         });
     }

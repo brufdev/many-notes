@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FileController;
+use App\Http\Controllers\LinkedAccountController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProfileController;
@@ -86,6 +87,12 @@ Route::middleware('auth')->group(function (): void {
     Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::patch('password', [PasswordController::class, 'update'])->name('password.update');
 
+    Route::prefix('linked-accounts')->name('linked.accounts.')->group(function (): void {
+        Route::get('', [LinkedAccountController::class, 'index'])->name('index');
+        Route::post('', [LinkedAccountController::class, 'store'])->name('store');
+        Route::delete('{socialAccount}', [LinkedAccountController::class, 'destroy'])->name('destroy');
+    });
+
     Route::middleware([EnsureUserIsAdmin::class])->group(function (): void {
         Route::patch('settings', [SettingController::class, 'update'])->name('settings.update');
     });
@@ -117,8 +124,9 @@ Route::middleware(['guest', 'throttle'])->group(function (): void {
         });
     });
 
-    Route::prefix('oauth')->group(function (): void {
-        Route::get('{provider}', [OAuthController::class, 'create'])->name('oauth');
-        Route::get('{provider}/callback', [OAuthController::class, 'store'])->name('oauth.store');
-    });
+    Route::get('oauth/{provider}', [OAuthController::class, 'create'])->name('oauth');
 });
+
+Route::get('oauth/{provider}/callback', [OAuthController::class, 'store'])
+    ->middleware('throttle')
+    ->name('oauth.store');

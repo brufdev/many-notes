@@ -4,21 +4,54 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Data\OAuthIdentity;
 use App\Exceptions\OAuthLoginFailed;
 use App\Models\Setting;
+use App\Models\SocialAccount;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 final readonly class ResolveOAuthUser
 {
-    /**
-     * Create the user for an OAuth identity that is not linked yet.
-     *
-     * @throws OAuthLoginFailed
-     */
-    public function handle(?string $email, ?string $name): User
+    /** @throws OAuthLoginFailed */
+    public function handle(string $provider, OAuthIdentity $identity): User
     {
+        $socialAccount = SocialAccount::query()->firstOrNew([
+            'provider_name' => $provider,
+            'provider_user_id' => $identity->id,
+        ]);
+
+        if ($socialAccount->exists) {
+            $this->saveSocialAccount($socialAccount, $identity);
+
+            return $socialAccount->user;
+        }
+
+        try {
+            return DB::transaction(function () use ($socialAccount, $identity): User {
+                $user = $this->createUser($identity);
+                $socialAccount->user()->associate($user);
+                $this->saveSocialAccount($socialAccount, $identity);
+
+                return $user;
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            throw new OAuthLoginFailed(
+                __('An error occurred while authenticating.'),
+                (int) $exception->getCode(),
+                $exception,
+            );
+        }
+    }
+
+    /** @throws OAuthLoginFailed */
+    private function createUser(OAuthIdentity $identity): User
+    {
+        $email = $identity->email;
+
         if ($email === null) {
             throw new OAuthLoginFailed(__('The provider sent no email address.'));
         }
@@ -38,9 +71,17 @@ final readonly class ResolveOAuthUser
         }
 
         return app(CreateUser::class)->handle([
-            'name' => $name ?? Str::before($email, '@'),
+            'name' => $identity->name ?? Str::before($email, '@'),
             'email' => $email,
             'password' => Hash::make(Str::random(32)),
         ]);
+    }
+
+    private function saveSocialAccount(SocialAccount $socialAccount, OAuthIdentity $identity): void
+    {
+        $socialAccount->fill([
+            'email' => app(IsValidEmail::class)->handle($identity->email) ? $identity->email : null,
+            'last_used_at' => now(),
+        ])->save();
     }
 }
