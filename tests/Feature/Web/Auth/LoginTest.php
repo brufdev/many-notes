@@ -11,7 +11,7 @@ it('returns a successful response', function (): void {
 });
 
 it('successfully authenticates a user for the first time', function (): void {
-    $user = User::factory()->create();
+    $user = User::factory()->unverifiedPassword()->create();
 
     $response = $this->post(route('login'), [
         'email' => $user->email,
@@ -19,12 +19,14 @@ it('successfully authenticates a user for the first time', function (): void {
     ]);
 
     $this->assertAuthenticated();
+    expect($user->fresh()->password_verified_at)->not->toBeNull();
     $response->assertRedirect(route('vaults.index'));
 });
 
 it('successfully authenticates a user', function (): void {
     $user = User::factory()->create([
         'last_visited_url' => route('vaults.show', ['vault' => 1], false),
+        'password_verified_at' => '2026-01-01 00:00:00',
     ]);
 
     $response = $this->post(route('login'), [
@@ -33,7 +35,19 @@ it('successfully authenticates a user', function (): void {
     ]);
 
     $this->assertAuthenticated();
+    expect($user->fresh()->password_verified_at?->toDateTimeString())->toBe('2026-01-01 00:00:00');
     $response->assertRedirect(route('vaults.show', ['vault' => 1]));
+});
+
+it('logs out the user and redirects to the login page', function (): void {
+    $user = User::factory()->create();
+
+    $this->actingAs($user);
+
+    $response = $this->post(route('logout'));
+
+    $this->assertGuest();
+    $response->assertRedirect(route('login'));
 });
 
 it('rate limits a user after 5 consecutive login tries', function (): void {
@@ -56,13 +70,14 @@ it('rate limits a user after 5 consecutive login tries', function (): void {
     ]);
 });
 
-it('logs out the user and redirects to the login page', function (): void {
-    $user = User::factory()->create();
+it('fails to authenticate a user without a password', function (): void {
+    $user = User::factory()->withoutPassword()->create();
 
-    $this->actingAs($user);
-
-    $response = $this->post(route('logout'));
+    $response = $this->post(route('login'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
 
     $this->assertGuest();
-    $response->assertRedirect(route('login'));
+    $response->assertSessionHasErrors(['email' => __('auth.failed')]);
 });

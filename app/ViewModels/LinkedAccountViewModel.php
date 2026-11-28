@@ -14,17 +14,19 @@ final readonly class LinkedAccountViewModel
         public string $provider,
         public ?string $email,
         public ?CarbonImmutable $last_used_at,
+        public bool $can_unlink,
     ) {
         //
     }
 
-    public static function fromModel(SocialAccount $socialAccount, string $provider): self
+    public static function fromModel(SocialAccount $socialAccount, string $provider, bool $canUnlink): self
     {
         return new self(
             $socialAccount->id,
             $provider,
             $socialAccount->email,
             $socialAccount->last_used_at,
+            $canUnlink,
         );
     }
 
@@ -36,6 +38,7 @@ final readonly class LinkedAccountViewModel
             'provider' => $this->provider,
             'email' => $this->email,
             'last_used_at' => $this->last_used_at,
+            'can_unlink' => $this->can_unlink,
         ];
     }
 }

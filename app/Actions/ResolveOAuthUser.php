@@ -11,7 +11,6 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 final readonly class ResolveOAuthUser
@@ -31,8 +30,8 @@ final readonly class ResolveOAuthUser
         }
 
         try {
-            return DB::transaction(function () use ($socialAccount, $identity): User {
-                $user = $this->createUser($identity);
+            return DB::transaction(function () use ($socialAccount, $provider, $identity): User {
+                $user = $this->createUser($provider, $identity);
                 $socialAccount->user()->associate($user);
                 $this->saveSocialAccount($socialAccount, $identity);
 
@@ -48,7 +47,7 @@ final readonly class ResolveOAuthUser
     }
 
     /** @throws OAuthLoginFailed */
-    private function createUser(OAuthIdentity $identity): User
+    private function createUser(string $provider, OAuthIdentity $identity): User
     {
         $email = $identity->email;
 
@@ -63,7 +62,11 @@ final readonly class ResolveOAuthUser
         $isEmailTaken = User::query()->whereRaw('LOWER(email) = LOWER(?)', [$email])->exists();
 
         if ($isEmailTaken) {
-            throw new OAuthLoginFailed(__('Already registered? Log in and link it.'));
+            $label = collect(app(GetAvailableOAuthProviders::class)->handle())
+                ->firstWhere('value', $provider)
+                ->name ?? $provider;
+
+            throw new OAuthLoginFailed(__('Email in use. Log in to link :provider.', ['provider' => $label]));
         }
 
         if (!app(Setting::class)->registration) {
@@ -73,15 +76,16 @@ final readonly class ResolveOAuthUser
         return app(CreateUser::class)->handle([
             'name' => $identity->name ?? Str::before($email, '@'),
             'email' => $email,
-            'password' => Hash::make(Str::random(32)),
         ]);
     }
 
     private function saveSocialAccount(SocialAccount $socialAccount, OAuthIdentity $identity): void
     {
-        $socialAccount->fill([
-            'email' => app(IsValidEmail::class)->handle($identity->email) ? $identity->email : null,
-            'last_used_at' => now(),
-        ])->save();
+        $socialAccount
+            ->fill([
+                'email' => app(IsValidEmail::class)->handle($identity->email) ? $identity->email : null,
+                'last_used_at' => now(),
+            ])
+            ->save();
     }
 }

@@ -6,9 +6,12 @@ import SecondaryButton from '@/components/ui/SecondaryButton.vue';
 import { useModalManager } from '@/composables/useModalManager';
 import { useRequest } from '@/composables/useRequest';
 import { useToast } from '@/composables/useToast';
+import { useUserStore } from '@/stores/user';
+import { User } from '@/types';
 
 const { closeModal } = useModalManager();
 const { createToast } = useToast();
+const userStore = useUserStore();
 
 const form = useRequest<{
     current_password: string;
@@ -23,7 +26,8 @@ const form = useRequest<{
 const handleSubmit = () => {
     form.patch(update.url(), {
         onFailure: () => closeModal(),
-        onSuccess: () => {
+        onSuccess: (response: { user: User }) => {
+            userStore.setUser(response.user);
             closeModal();
             createToast('Password updated', 'success');
         },
@@ -40,6 +44,7 @@ const handleSubmit = () => {
         @submit.prevent="handleSubmit"
     >
         <ModelInput
+            v-if="userStore.hasPassword || form.errors.current_password"
             v-model="form.current_password"
             name="current_password"
             type="password"
@@ -55,6 +60,7 @@ const handleSubmit = () => {
             placeholder="New password"
             :error="form.errors.password"
             required
+            :autofocus="!userStore.hasPassword"
         />
         <ModelInput
             v-model="form.password_confirmation"

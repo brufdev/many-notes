@@ -143,9 +143,13 @@ it('successfully authenticates a non-registered user', function (): void {
     $response = $this->get(route('oauth.store', ['provider' => 'github']));
 
     $user = User::query()->where('email', $email)->sole();
+    $socialAccount = $user->socialAccounts()->sole();
     $this->assertAuthenticatedAs($user);
     expect($user->name)->toBe($name);
-    expect($user->socialAccounts()->sole()->provider_user_id)->toBe('1234567890');
+    expect($user->password)->toBeNull();
+    expect($user->password_verified_at)->toBeNull();
+    expect($socialAccount->provider_user_id)->toBe('1234567890');
+    expect($socialAccount->last_used_at)->not->toBeNull();
     $response->assertRedirect(route('vaults.index'));
 });
 
@@ -283,7 +287,7 @@ it('fails to authenticate a registered user that is not linked', function (): vo
     $this->assertGuest();
     expect($user->socialAccounts()->count())->toBe(0);
     $this->assertDatabaseCount('users', 1);
-    $response->assertInertiaFlash('error', 'Already registered? Log in and link it.');
+    $response->assertInertiaFlash('error', 'Email in use. Log in to link GitHub.');
     $response->assertRedirect(route('login'));
 });
 

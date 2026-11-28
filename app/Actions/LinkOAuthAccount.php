@@ -27,10 +27,11 @@ final readonly class LinkOAuthAccount
         $socialAccount->user()->associate($user);
 
         try {
-            $socialAccount->fill([
-                'email' => app(IsValidEmail::class)->handle($identity->email) ? $identity->email : null,
-                'last_used_at' => now(),
-            ])->save();
+            $socialAccount
+                ->fill([
+                    'email' => app(IsValidEmail::class)->handle($identity->email) ? $identity->email : null,
+                ])
+                ->save();
         } catch (UniqueConstraintViolationException $exception) {
             throw new OAuthLoginFailed(
                 __('An error occurred while authenticating.'),

@@ -20,7 +20,8 @@ use Override;
  * @property-read string $name
  * @property-read string $email
  * @property-read CarbonImmutable|null $email_verified_at
- * @property-read string $password
+ * @property-read string|null $password
+ * @property-read CarbonImmutable|null $password_verified_at
  * @property-read string|null $remember_token
  * @property-read CarbonImmutable $created_at
  * @property-read CarbonImmutable $updated_at
@@ -74,6 +75,12 @@ final class User extends Authenticatable
         return $this->belongsToMany(Vault::class)->withPivot('accepted');
     }
 
+    #[Override]
+    public function getAuthPassword(): string
+    {
+        return (string) $this->password;
+    }
+
     public function receivesBroadcastNotificationsOn(): string
     {
         return 'User.' . $this->id;
@@ -85,6 +92,7 @@ final class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'password_verified_at' => 'datetime',
             'role' => UserRole::class,
         ];
     }

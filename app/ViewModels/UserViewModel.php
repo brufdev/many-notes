@@ -13,6 +13,7 @@ final readonly class UserViewModel
         public string $name,
         public string $email,
         public string $role,
+        public bool $has_password,
     ) {
         //
     }
@@ -24,6 +25,7 @@ final readonly class UserViewModel
             $user->name,
             $user->email,
             $user->role->name,
+            $user->password !== null,
         );
     }
 
@@ -37,6 +39,7 @@ final readonly class UserViewModel
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
+            'has_password' => $this->has_password,
         ];
     }
 }

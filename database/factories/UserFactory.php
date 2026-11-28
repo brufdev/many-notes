@@ -31,6 +31,7 @@ final class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => self::$password ??= Hash::make('password'),
+            'password_verified_at' => now(),
             'remember_token' => Str::random(10),
             'last_visited_url' => null,
             'role' => UserRole::USER,
@@ -44,6 +45,27 @@ final class UserFactory extends Factory
     {
         return $this->state(fn(array $attributes): array => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /**
+     * Indicate that the model has no password.
+     */
+    public function withoutPassword(): static
+    {
+        return $this->state(fn(array $attributes): array => [
+            'password' => null,
+            'password_verified_at' => null,
+        ]);
+    }
+
+    /**
+     * Indicate that the model's password is unverified.
+     */
+    public function unverifiedPassword(): static
+    {
+        return $this->state(fn(array $attributes): array => [
+            'password_verified_at' => null,
         ]);
     }
 

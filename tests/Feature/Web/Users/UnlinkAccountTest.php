@@ -8,9 +8,10 @@ beforeEach(function (): void {
     config()->set('services.github.client_id', str()->random(20));
     config()->set('services.github.client_secret', str()->random(40));
     config()->set('services.github.redirect', 'http://localhost/oauth/github/callback');
+    config()->set('services.oidc.client_id', str()->random(20));
 });
 
-it('unlinks an account', function (): void {
+it('unlinks the last account of a user with a verified password', function (): void {
     $user = User::factory()->create();
     $socialAccount = $user->socialAccounts()->create([
         'provider_name' => 'github',
@@ -25,16 +26,15 @@ it('unlinks an account', function (): void {
     $this->assertModelMissing($socialAccount);
 });
 
-it('unlinks one of many accounts when local authentication is disabled', function (): void {
-    config()->set('settings.local_auth.enabled', false);
-    config()->set('services.github.post_logout_redirect_uri', 'https://github.com');
-    $user = User::factory()->create();
-    [$socialAccount, $otherSocialAccount] = collect(['github', 'oidc'])->map(
+it('unlinks an account of a user without a password', function (array $providers): void {
+    $user = User::factory()->withoutPassword()->create();
+    $otherSocialAccounts = collect($providers)->map(
         fn(string $provider) => $user->socialAccounts()->create([
             'provider_name' => $provider,
             'provider_user_id' => fake()->randomNumber(9, true),
         ]),
-    )->all();
+    );
+    $socialAccount = $otherSocialAccounts->shift();
 
     $this->actingAs($user);
 
@@ -42,26 +42,42 @@ it('unlinks one of many accounts when local authentication is disabled', functio
 
     $response->assertNoContent();
     $this->assertModelMissing($socialAccount);
-    $this->assertModelExists($otherSocialAccount);
-});
+    $otherSocialAccounts->each(fn($otherSocialAccount) => $this->assertModelExists($otherSocialAccount));
+})->with([
+    'with another available account' => [['github', 'oidc']],
+    'of an unavailable provider' => [['removed']],
+]);
 
-it('fails to unlink the last account when local authentication is disabled', function (): void {
-    config()->set('settings.local_auth.enabled', false);
-    config()->set('services.github.post_logout_redirect_uri', 'https://github.com');
-    $user = User::factory()->create();
+it('fails to unlink the last account', function (string $state, array $otherProviders, string $message): void {
+    $user = User::factory()->{$state}()->create();
     $socialAccount = $user->socialAccounts()->create([
         'provider_name' => 'github',
         'provider_user_id' => fake()->randomNumber(9, true),
     ]);
+    $otherSocialAccounts = collect($otherProviders)->map(
+        fn(string $provider) => $user->socialAccounts()->create([
+            'provider_name' => $provider,
+            'provider_user_id' => fake()->randomNumber(9, true),
+        ]),
+    );
 
     $this->actingAs($user);
 
     $response = $this->deleteJson(route('linked.accounts.destroy', ['socialAccount' => $socialAccount->id]));
 
     $response->assertUnprocessable()
-        ->assertJsonValidationErrors(['linked_account' => "You can't unlink your last account."]);
+        ->assertJsonValidationErrors(['linked_account' => $message]);
     $this->assertModelExists($socialAccount);
-});
+    $otherSocialAccounts->each(fn($otherSocialAccount) => $this->assertModelExists($otherSocialAccount));
+})->with([
+    'of a user without a password' => ['withoutPassword', [], 'Set a password to unlink.'],
+    'of a user with an unverified password' => ['unverifiedPassword', [], 'Log in with your password to unlink.'],
+    'of a user without a password with an unavailable provider' => [
+        'withoutPassword',
+        ['removed'],
+        'Set a password to unlink.',
+    ],
+]);
 
 it('fails to unlink an account of another user', function (): void {
     $user = User::factory()->create();

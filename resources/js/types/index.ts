@@ -14,6 +14,7 @@ export interface User {
     name: string;
     email: string;
     role: string;
+    has_password: boolean;
 }
 
 export interface Metadata {
@@ -37,6 +38,7 @@ export interface LinkedAccount {
     provider: string;
     email: string | null;
     last_used_at: string | null;
+    can_unlink: boolean;
 }
 
 export interface OAuthProviderOption {

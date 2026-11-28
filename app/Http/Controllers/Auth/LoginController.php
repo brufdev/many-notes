@@ -51,6 +51,10 @@ final readonly class LoginController
     {
         $user = $request->validateCredentials();
 
+        if ($user->password_verified_at === null) {
+            $user->forceFill(['password_verified_at' => now()])->save();
+        }
+
         Auth::login($user, $request->boolean('remember'));
 
         $request->session()->regenerate();

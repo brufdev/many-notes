@@ -6,12 +6,14 @@ import { useRequest } from '@/composables/useRequest';
 import Spinner from '@/icons/Spinner.vue';
 import Trash from '@/icons/Trash.vue';
 import { useSettingStore } from '@/stores/setting';
+import { useUserStore } from '@/stores/user';
 import { LinkedAccount, OAuthProviderOption } from '@/types';
 import { formatElapsedTime, formatExtendedDate } from '@/utils/time';
 import { computed, onMounted, ref } from 'vue';
 import RequestConfirmationModal from './RequestConfirmationModal.vue';
 
 const settingStore = useSettingStore();
+const userStore = useUserStore();
 const { closeModal, openModal } = useModalManager();
 
 const linkedAccounts = ref<LinkedAccount[]>([]);
@@ -22,8 +24,15 @@ const isRedirecting = ref(false);
 const listRequest = useRequest({});
 const linkRequest = useRequest<{ provider: string }>({ provider: '' });
 
-const isLastAccount = computed(() => linkedAccounts.value.length === 1);
-const canUnlink = computed(() => settingStore.local_auth_enabled || !isLastAccount.value);
+const unlinkHint = computed(() => {
+    if (!settingStore.local_auth_enabled) {
+        return "You can't unlink your last account.";
+    }
+
+    return userStore.hasPassword
+        ? 'Log in with your password to unlink.'
+        : 'Set a password to unlink.';
+});
 
 onMounted(() => {
     listRequest.get<{ linked_accounts: LinkedAccount[]; providers: OAuthProviderOption[] }>(
@@ -54,9 +63,7 @@ const unlinkAccount = (linkedAccount: LinkedAccount) => {
         title: 'Unlink account',
         url: destroy.url({ socialAccount: linkedAccount.id }),
         method: 'delete',
-        content: isLastAccount.value
-            ? 'You will only be able to log in with a password. Unlink this account?'
-            : 'Are you sure you want to unlink this account?',
+        content: 'Are you sure you want to unlink this account?',
         successMessage: 'Account unlinked',
     });
 };
@@ -94,9 +101,15 @@ const unlinkAccount = (linkedAccount: LinkedAccount) => {
                     >
                         Last used {{ formatElapsedTime(linkedAccount.last_used_at) }} ago
                     </span>
+                    <span
+                        v-if="!linkedAccount.can_unlink"
+                        class="text-light-base-700 dark:text-base-400 text-xs"
+                    >
+                        {{ unlinkHint }}
+                    </span>
                 </div>
                 <button
-                    v-if="canUnlink"
+                    v-if="linkedAccount.can_unlink"
                     type="button"
                     title="Unlink"
                     @click="unlinkAccount(linkedAccount)"

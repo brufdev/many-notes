@@ -72,6 +72,25 @@ it('updates the profile', function (): void {
     $response->assertOk();
 });
 
+it('unlinks one of many accounts', function (): void {
+    config()->set('services.oidc.client_id', str()->random(20));
+    $user = User::factory()->create();
+    [$socialAccount, $otherSocialAccount] = collect(['github', 'oidc'])->map(
+        fn(string $provider) => $user->socialAccounts()->create([
+            'provider_name' => $provider,
+            'provider_user_id' => fake()->randomNumber(9, true),
+        ]),
+    )->all();
+
+    $this->actingAs($user);
+
+    $response = $this->deleteJson(route('linked.accounts.destroy', ['socialAccount' => $socialAccount->id]));
+
+    $response->assertNoContent();
+    $this->assertModelMissing($socialAccount);
+    $this->assertModelExists($otherSocialAccount);
+});
+
 it('logs out the user and redirects to the post_logout_redirect_uri', function (): void {
     $user = User::factory()->create();
 
@@ -180,4 +199,20 @@ it('does not allow to update the password', function (): void {
 
     expect(Hash::check($newPassword, $user->fresh()->password))->toBeFalse();
     $response->assertForbidden();
+});
+
+it('does not allow to unlink the last account', function (): void {
+    $user = User::factory()->create();
+    $socialAccount = $user->socialAccounts()->create([
+        'provider_name' => 'github',
+        'provider_user_id' => fake()->randomNumber(9, true),
+    ]);
+
+    $this->actingAs($user);
+
+    $response = $this->deleteJson(route('linked.accounts.destroy', ['socialAccount' => $socialAccount->id]));
+
+    $response->assertUnprocessable()
+        ->assertJsonValidationErrors(['linked_account' => "You can't unlink your last account."]);
+    $this->assertModelExists($socialAccount);
 });

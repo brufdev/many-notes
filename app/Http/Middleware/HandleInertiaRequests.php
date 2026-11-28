@@ -10,6 +10,7 @@ use App\Models\Setting;
 use App\Services\UploadLimit;
 use App\Support\AppMetadata;
 use App\ViewModels\NotificationViewModelResolver;
+use App\ViewModels\UserViewModel;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Override;
@@ -54,14 +55,7 @@ final class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'app' => [
-                'user' => fn(): ?array => $user
-                    ? [
-                        'id' => $user->id,
-                        'name' => $user->name,
-                        'email' => $user->email,
-                        'role' => $user->role->name,
-                    ]
-                    : null,
+                'user' => fn(): ?array => $user ? UserViewModel::fromModel($user)->toArray() : null,
                 'settings' => fn(): array => [
                     'local_auth_enabled' => $isLocalAuthEnabled->handle(),
                     'oauth_enabled' => app(GetAvailableOAuthProviders::class)->handle() !== [],

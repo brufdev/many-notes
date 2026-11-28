@@ -24,9 +24,7 @@ final readonly class ResetPasswordController
         ]);
     }
 
-    /**
-     * @throws ValidationException
-     */
+    /** @throws ValidationException */
     public function store(ResetPasswordRequest $request): RedirectResponse
     {
         /** @var array<string, string> $credentials */
@@ -37,6 +35,7 @@ final readonly class ResetPasswordController
             function (User $user, string $password): void {
                 $user->forceFill([
                     'password' => Hash::make($password),
+                    'password_verified_at' => now(),
                     'remember_token' => Str::random(60),
                 ])->save();
             }

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\CanUnlinkAccount;
 use App\Actions\GetAvailableOAuthProviders;
 use App\Actions\GetOAuthRedirectUrl;
-use App\Actions\IsLocalAuthEnabled;
+use App\Actions\UnlinkOAuthAccount;
+use App\Exceptions\OAuthUnlinkFailed;
 use App\Http\Requests\StoreLinkedAccountRequest;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -22,6 +24,7 @@ final readonly class LinkedAccountController
     public function index(
         #[CurrentUser] User $user,
         GetAvailableOAuthProviders $getAvailableOAuthProviders,
+        CanUnlinkAccount $canUnlinkAccount,
     ): JsonResponse {
         $providers = $getAvailableOAuthProviders->handle();
         $labels = [];
@@ -37,6 +40,7 @@ final readonly class LinkedAccountController
             ->map(fn(SocialAccount $socialAccount): array => LinkedAccountViewModel::fromModel(
                 $socialAccount,
                 $labels[$socialAccount->provider_name] ?? $socialAccount->provider_name,
+                $canUnlinkAccount->handle($user, $socialAccount),
             )->toArray());
 
         return response()->json([
@@ -60,17 +64,17 @@ final readonly class LinkedAccountController
     public function destroy(
         SocialAccount $socialAccount,
         #[CurrentUser] User $user,
-        IsLocalAuthEnabled $isLocalAuthEnabled,
+        UnlinkOAuthAccount $unlinkOAuthAccount,
     ): Response {
         abort_unless($user->can('delete', $socialAccount), 403);
 
-        if (!$isLocalAuthEnabled->handle() && $user->socialAccounts()->count() === 1) {
+        try {
+            $unlinkOAuthAccount->handle($user, $socialAccount);
+        } catch (OAuthUnlinkFailed $exception) {
             throw ValidationException::withMessages([
-                'linked_account' => __("You can't unlink your last account."),
+                'linked_account' => $exception->getMessage(),
             ]);
         }
-
-        $socialAccount->delete();
 
         return response()->noContent();
     }

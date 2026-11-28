@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 
 it('returns a successful response', function (): void {
@@ -15,7 +16,7 @@ it('returns a successful response', function (): void {
 });
 
 it('resets the password', function (): void {
-    $user = User::factory()->create();
+    $user = User::factory()->unverifiedPassword()->create();
     $token = Password::getRepository()->create($user);
     $newPassword = fake()->password(8);
 
@@ -26,6 +27,9 @@ it('resets the password', function (): void {
         'password_confirmation' => $newPassword,
     ]));
 
+    $freshUser = $user->fresh();
+    expect(Hash::check($newPassword, $freshUser->password))->toBeTrue();
+    expect($freshUser->password_verified_at)->not->toBeNull();
     $response->assertRedirect(route('login'));
     $response->assertInertiaFlash('status', 'Your password has been reset.');
 });

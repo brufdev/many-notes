@@ -26,15 +26,17 @@ it('returns 404 if the registration is not enabled', function (): void {
 
 it('successfully registers a user', function (): void {
     $password = fake()->password(8);
+    $email = fake()->email();
 
     $response = $this->post(route('register'), [
         'name' => fake()->name(),
-        'email' => fake()->email(),
+        'email' => $email,
         'password' => $password,
         'password_confirmation' => $password,
     ]);
 
     $this->assertAuthenticated();
+    expect(User::query()->where('email', $email)->sole()->password_verified_at)->not->toBeNull();
     $response->assertRedirect(route('vaults.index'));
 });
 

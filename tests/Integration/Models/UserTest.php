@@ -18,6 +18,7 @@ it('has valid schema', function (): void {
             'updated_at',
             'last_visited_url',
             'role',
+            'password_verified_at',
         ]);
 });
 

@@ -52,6 +52,7 @@ it('links an account to the current user', function (): void {
     $this->assertAuthenticatedAs($user);
     expect($socialAccount->provider_user_id)->toBe((string) $providerUserId);
     expect($socialAccount->email)->toBe(mb_strtolower($providerEmail));
+    expect($socialAccount->last_used_at)->toBeNull();
     expect($freshUser->name)->toBe($user->name);
     expect($freshUser->email)->toBe($user->email);
     $response->assertSessionMissing('oauth.link');
