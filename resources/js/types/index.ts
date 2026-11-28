@@ -41,6 +41,11 @@ export interface LinkedAccount {
     can_unlink: boolean;
 }
 
+export interface UserListItem extends User {
+    linked_providers: string[];
+    password_verified_at: string | null;
+}
+
 export interface OAuthProviderOption {
     name: string;
     value: string;

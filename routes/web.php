@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OAuthController;
@@ -96,6 +97,10 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware([EnsureUserIsAdmin::class])->group(function (): void {
         Route::patch('settings', [SettingController::class, 'update'])->name('settings.update');
+
+        Route::prefix('admin/users')->name('admin.users.')->group(function (): void {
+            Route::get('', [UserController::class, 'index'])->name('index');
+        });
     });
 
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');

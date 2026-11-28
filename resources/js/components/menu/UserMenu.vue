@@ -22,6 +22,8 @@ import MessageCircleQuestionMark from '@/icons/MessageCircleQuestionMark.vue';
 import Moon from '@/icons/Moon.vue';
 import Spellcheck from '@/icons/Spellcheck.vue';
 import User from '@/icons/User.vue';
+import UserGroup from '@/icons/UserGroup.vue';
+import { index as usersIndex } from '@/routes/admin/users';
 import { logout } from '@/routes/index';
 import { index } from '@/routes/vaults';
 import { useSettingStore } from '@/stores/setting';
@@ -126,6 +128,13 @@ const avatarName = computed(() => {
                 </template>
 
                 <MenuItem label="Vaults" :icon="CircleStack" :href="index.url()" />
+
+                <MenuItem
+                    v-if="user?.role !== 'USER'"
+                    label="Users"
+                    :icon="UserGroup"
+                    :href="usersIndex.url()"
+                />
 
                 <MenuItem
                     label="Settings"
