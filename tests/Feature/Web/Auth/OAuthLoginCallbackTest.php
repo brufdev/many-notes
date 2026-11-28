@@ -3,10 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Setting;
-use App\Models\SocialAccount;
 use App\Models\User;
-use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Facades\Storage;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -37,6 +34,13 @@ it('successfully authenticates a linked user', function (): void {
     $provider = Mockery::mock(Provider::class);
     $provider->shouldReceive('user')->andReturn($abstractUser);
     Socialite::shouldReceive('driver')->with('github')->andReturn($provider);
+    $this->withSession(['oauth.pending' => [
+        'provider' => 'github',
+        'id' => '1234567890',
+        'email' => 'alice@example.com',
+        'name' => 'Alice',
+        'expires_at' => now()->addMinutes(10)->getTimestamp(),
+    ]]);
 
     $response = $this->get(route('oauth.store', ['provider' => 'github']));
 
@@ -47,6 +51,7 @@ it('successfully authenticates a linked user', function (): void {
     expect($freshUser->email)->toBe($user->email);
     expect($freshSocialAccount->email)->toBe(mb_strtolower($providerEmail));
     expect($freshSocialAccount->last_used_at)->not->toBeNull();
+    $response->assertSessionMissing('oauth.pending');
     $response->assertRedirect(route('vaults.show', ['vault' => 1]));
 });
 
@@ -124,43 +129,15 @@ it('successfully authenticates a linked user through the generic OpenID Connect 
     $response->assertRedirect(route('vaults.index'));
 });
 
-it('successfully authenticates a non-registered user', function (): void {
+it('asks a non-registered user to confirm the account creation', function (): void {
     $settings = Setting::create();
     app()->bind(Setting::class, fn(): Setting => $settings->refresh());
-    $email = fake()->email();
     $name = fake()->name();
     $abstractUser = Mockery::mock(SocialiteUser::class);
     $abstractUser->shouldReceive('getId')
         ->andReturn(1234567890)
         ->shouldReceive('getName')
         ->andReturn($name)
-        ->shouldReceive('getEmail')
-        ->andReturn($email);
-    $provider = Mockery::mock(Provider::class);
-    $provider->shouldReceive('user')->andReturn($abstractUser);
-    Socialite::shouldReceive('driver')->with('github')->andReturn($provider);
-
-    $response = $this->get(route('oauth.store', ['provider' => 'github']));
-
-    $user = User::query()->where('email', $email)->sole();
-    $socialAccount = $user->socialAccounts()->sole();
-    $this->assertAuthenticatedAs($user);
-    expect($user->name)->toBe($name);
-    expect($user->password)->toBeNull();
-    expect($user->password_verified_at)->toBeNull();
-    expect($socialAccount->provider_user_id)->toBe('1234567890');
-    expect($socialAccount->last_used_at)->not->toBeNull();
-    $response->assertRedirect(route('vaults.index'));
-});
-
-it('successfully authenticates a non-registered user with a lowercase email', function (): void {
-    $settings = Setting::create();
-    app()->bind(Setting::class, fn(): Setting => $settings->refresh());
-    $abstractUser = Mockery::mock(SocialiteUser::class);
-    $abstractUser->shouldReceive('getId')
-        ->andReturn(1234567890)
-        ->shouldReceive('getName')
-        ->andReturn(fake()->name())
         ->shouldReceive('getEmail')
         ->andReturn('Alice@Example.COM');
     $provider = Mockery::mock(Provider::class);
@@ -169,30 +146,16 @@ it('successfully authenticates a non-registered user with a lowercase email', fu
 
     $response = $this->get(route('oauth.store', ['provider' => 'github']));
 
-    $this->assertAuthenticatedAs(User::query()->where('email', 'alice@example.com')->sole());
-    $response->assertRedirect(route('vaults.index'));
-});
-
-it('successfully authenticates a non-registered user without name or nickname', function (): void {
-    $settings = Setting::create();
-    app()->bind(Setting::class, fn(): Setting => $settings->refresh());
-    $abstractUser = Mockery::mock(SocialiteUser::class);
-    $abstractUser->shouldReceive('getId')
-        ->andReturn(1234567890)
-        ->shouldReceive('getName')
-        ->andReturn(null)
-        ->shouldReceive('getNickname')
-        ->andReturn(null)
-        ->shouldReceive('getEmail')
-        ->andReturn('alice@example.com');
-    $provider = Mockery::mock(Provider::class);
-    $provider->shouldReceive('user')->andReturn($abstractUser);
-    Socialite::shouldReceive('driver')->with('github')->andReturn($provider);
-
-    $response = $this->get(route('oauth.store', ['provider' => 'github']));
-
-    expect(User::query()->where('email', 'alice@example.com')->sole()->name)->toBe('alice');
-    $response->assertRedirect(route('vaults.index'));
+    $this->assertGuest();
+    $this->assertDatabaseCount('users', 0);
+    $response->assertSessionHas('oauth.pending', [
+        'provider' => 'github',
+        'id' => '1234567890',
+        'email' => 'alice@example.com',
+        'name' => $name,
+        'expires_at' => now()->addMinutes(10)->getTimestamp(),
+    ]);
+    $response->assertRedirect(route('oauth.registration.create'));
 });
 
 it('fails to authenticate user', function (): void {
@@ -221,6 +184,7 @@ it('fails to authenticate a non-registered user without email', function (): voi
 
     $this->assertGuest();
     $this->assertDatabaseCount('users', 0);
+    $response->assertSessionMissing('oauth.pending');
     $response->assertInertiaFlash('error', 'The provider sent no email address.');
     $response->assertRedirect(route('login'));
 });
@@ -241,6 +205,7 @@ it('fails to authenticate a non-registered user with an invalid email', function
 
     $this->assertGuest();
     $this->assertDatabaseCount('users', 0);
+    $response->assertSessionMissing('oauth.pending');
     $response->assertInertiaFlash('error', 'The provider sent an invalid email address.');
     $response->assertRedirect(route('login'));
 })->with(['alice', 'alice@localhost', str_repeat('a', 250) . '@example.com']);
@@ -265,6 +230,7 @@ it('fails to authenticate a non-registered user when registration is disabled', 
 
     $this->assertGuest();
     $this->assertDatabaseCount('users', 0);
+    $response->assertSessionMissing('oauth.pending');
     $response->assertInertiaFlash('error', 'Registration is currently disabled.');
     $response->assertRedirect(route('login'));
 });
@@ -287,32 +253,7 @@ it('fails to authenticate a registered user that is not linked', function (): vo
     $this->assertGuest();
     expect($user->socialAccounts()->count())->toBe(0);
     $this->assertDatabaseCount('users', 1);
+    $response->assertSessionMissing('oauth.pending');
     $response->assertInertiaFlash('error', 'Email in use. Log in to link GitHub.');
-    $response->assertRedirect(route('login'));
-});
-
-it('fails to authenticate a non-registered user if linking the account fails', function (): void {
-    $settings = Setting::create();
-    app()->bind(Setting::class, fn(): Setting => $settings->refresh());
-    SocialAccount::creating(function (): never {
-        throw new UniqueConstraintViolationException('sqlite', '', [], new Exception());
-    });
-    $abstractUser = Mockery::mock(SocialiteUser::class);
-    $abstractUser->shouldReceive('getId')
-        ->andReturn(1234567890)
-        ->shouldReceive('getName')
-        ->andReturn(fake()->name())
-        ->shouldReceive('getEmail')
-        ->andReturn('alice@example.com');
-    $provider = Mockery::mock(Provider::class);
-    $provider->shouldReceive('user')->andReturn($abstractUser);
-    Socialite::shouldReceive('driver')->with('github')->andReturn($provider);
-
-    $response = $this->get(route('oauth.store', ['provider' => 'github']));
-
-    $this->assertGuest();
-    $this->assertDatabaseCount('users', 0);
-    Storage::disk('local')->assertDirectoryEmpty('/');
-    $response->assertInertiaFlash('error', 'An error occurred while authenticating.');
     $response->assertRedirect(route('login'));
 });

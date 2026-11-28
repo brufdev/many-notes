@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -52,6 +53,38 @@ it('keeps the user name and email on OAuth login', function (): void {
     expect($freshUser->name)->toBe($user->name);
     expect($freshUser->email)->toBe($user->email);
     $response->assertRedirect(route('vaults.index'));
+});
+
+it('creates an account through OAuth', function (): void {
+    $settings = Setting::create();
+    app()->bind(Setting::class, fn(): Setting => $settings->refresh());
+    $this->withSession(['oauth.pending' => [
+        'provider' => 'github',
+        'id' => '1234567890',
+        'email' => 'alice@example.com',
+        'name' => 'Alice',
+        'expires_at' => now()->addMinutes(10)->getTimestamp(),
+    ]]);
+
+    $response = $this->post(route('oauth.registration.store'));
+
+    $this->assertAuthenticatedAs(User::query()->where('email', 'alice@example.com')->sole());
+    $response->assertRedirect(route('vaults.index'));
+});
+
+it('cancels the account creation and redirects to the post_logout_redirect_uri', function (): void {
+    $this->withSession(['oauth.pending' => [
+        'provider' => 'github',
+        'id' => '1234567890',
+        'email' => 'alice@example.com',
+        'name' => 'Alice',
+        'expires_at' => now()->addMinutes(10)->getTimestamp(),
+    ]]);
+
+    $response = $this->delete(route('oauth.registration.destroy'));
+
+    $response->assertSessionMissing('oauth.pending');
+    $response->assertRedirect('https://github.com');
 });
 
 it('updates the profile', function (): void {

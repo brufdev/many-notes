@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\FetchOAuthIdentity;
+use App\Actions\FindOAuthUser;
+use App\Actions\ForgetPendingOAuthRegistration;
 use App\Actions\GetOAuthRedirectUrl;
 use App\Actions\LinkOAuthAccount;
-use App\Actions\ResolveOAuthUser;
+use App\Actions\StorePendingOAuthRegistration;
+use App\Actions\ValidateOAuthRegistration;
 use App\Exceptions\OAuthLoginFailed;
 use App\Http\Requests\Auth\OAuthRequest;
 use App\Models\User;
@@ -31,8 +34,13 @@ final readonly class OAuthController
         OAuthRequest $request,
         FetchOAuthIdentity $fetchOAuthIdentity,
         LinkOAuthAccount $linkOAuthAccount,
-        ResolveOAuthUser $resolveOAuthUser,
+        FindOAuthUser $findOAuthUser,
+        ValidateOAuthRegistration $validateOAuthRegistration,
+        ForgetPendingOAuthRegistration $forgetPendingOAuthRegistration,
+        StorePendingOAuthRegistration $storePendingOAuthRegistration,
     ): RedirectResponse {
+        $forgetPendingOAuthRegistration->handle();
+
         $provider = $request->safe()->string('provider')->value();
         $linkProvider = $request->session()->pull('oauth.link');
         $currentUser = $request->user();
@@ -52,7 +60,14 @@ final readonly class OAuthController
                 return $this->redirectHome($currentUser);
             }
 
-            $user = $resolveOAuthUser->handle($provider, $identity);
+            $user = $findOAuthUser->handle($provider, $identity);
+
+            if (!$user instanceof User) {
+                $validateOAuthRegistration->handle($provider, $identity);
+                $storePendingOAuthRegistration->handle($provider, $identity);
+
+                return redirect(route('oauth.registration.create', absolute: false));
+            }
         } catch (OAuthLoginFailed $exception) {
             return $this->fail($currentUser, $exception->getMessage());
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OAuthController;
+use App\Http\Controllers\Auth\OAuthRegistrationController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DashboardController;
@@ -122,6 +123,12 @@ Route::middleware(['guest', 'throttle'])->group(function (): void {
             Route::post('reset-password/{token}', [ResetPasswordController::class, 'store'])
                 ->name('password.reset.store');
         });
+    });
+
+    Route::prefix('oauth/registration')->name('oauth.registration.')->group(function (): void {
+        Route::get('', [OAuthRegistrationController::class, 'create'])->name('create');
+        Route::post('', [OAuthRegistrationController::class, 'store'])->name('store');
+        Route::delete('', [OAuthRegistrationController::class, 'destroy'])->name('destroy');
     });
 
     Route::get('oauth/{provider}', [OAuthController::class, 'create'])->name('oauth');
