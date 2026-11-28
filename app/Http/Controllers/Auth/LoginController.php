@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\GetAvailableOAuthProviders;
 use App\Actions\GetOAuthPostLogoutRedirectUri;
+use App\Actions\GetOAuthRedirectUrl;
 use App\Actions\IsLocalAuthEnabled;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Setting;
@@ -15,33 +16,34 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
-use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
-use Throwable;
 
 final readonly class LoginController
 {
     public function create(
+        Request $request,
         GetAvailableOAuthProviders $getAvailableOAuthProviders,
         IsLocalAuthEnabled $isLocalAuthEnabled,
+        GetOAuthRedirectUrl $getOAuthRedirectUrl,
     ): Response|SymfonyResponse {
         $providers = array_values(array_map(
             fn(AvailableOAuthProvider $provider): array => $provider->toArray(),
             $getAvailableOAuthProviders->handle(),
         ));
+        $localAuthEnabled = $isLocalAuthEnabled->handle();
+        $hasError = isset(Inertia::getFlashed($request)['error']);
 
-        if ($providers !== [] && !$isLocalAuthEnabled->handle()) {
-            try {
-                $url = Socialite::driver($providers[0]['value'])->redirect()->getTargetUrl();
+        if ($providers !== [] && !$localAuthEnabled && !$hasError) {
+            $url = $getOAuthRedirectUrl->handle($providers[0]['value']);
 
-                return Inertia::location($url);
-            } catch (Throwable) {
-                abort(404);
-            }
+            abort_if($url === null, 404);
+
+            return Inertia::location($url);
         }
 
         return Inertia::render('auth/Login', [
             'providers' => $providers,
+            'canLogInWithPassword' => $localAuthEnabled,
             'canResetPassword' => config('mail.default') !== 'log',
             'canRegister' => app(Setting::class)->registration,
         ]);

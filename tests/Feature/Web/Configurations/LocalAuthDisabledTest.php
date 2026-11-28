@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Models\Setting;
 use App\Models\User;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -151,10 +153,12 @@ it('falls back to local authentication if post_logout_redirect_uri is missing', 
 });
 
 it('returns 404 when redirecting the user to the provider URL fails', function (): void {
+    Exceptions::fake();
     Socialite::shouldReceive('driver->redirect->getTargetUrl')->andThrow(new Exception());
 
     $response = $this->get(route('login'));
 
+    Exceptions::assertReported(Exception::class);
     $response->assertNotFound();
 });
 
@@ -249,3 +253,40 @@ it('does not allow to unlink the last account', function (): void {
         ->assertJsonValidationErrors(['linked_account' => "You can't unlink your last account."]);
     $this->assertModelExists($socialAccount);
 });
+
+it('shows the OAuth registration error instead of redirecting', function (
+    bool $registration,
+    bool $emailInUse,
+    string $error,
+): void {
+    $settings = Setting::create(['registration' => $registration]);
+    app()->bind(Setting::class, fn(): Setting => $settings->refresh());
+
+    if ($emailInUse) {
+        User::factory()->create(['email' => 'alice@example.com']);
+    }
+
+    $abstractUser = Mockery::mock(SocialiteUser::class);
+    $abstractUser->shouldReceive('getId')
+        ->andReturn(1234567890)
+        ->shouldReceive('getName')
+        ->andReturn('Alice')
+        ->shouldReceive('getEmail')
+        ->andReturn('alice@example.com');
+    $provider = Mockery::mock(Provider::class);
+    $provider->shouldReceive('user')->andReturn($abstractUser);
+    Socialite::shouldReceive('driver')->with('github')->andReturn($provider);
+
+    $response = $this->followingRedirects()->get(route('oauth.store', ['provider' => 'github']));
+
+    $this->assertGuest();
+    $response->assertOk()->assertInertia(
+        fn(Assert $page): Assert => $page->component('auth/Login')
+            ->where('canLogInWithPassword', false)
+            ->where('providers.0.value', 'github')
+            ->hasFlash('error', $error),
+    );
+})->with([
+    'registration disabled' => [false, false, 'Registration is currently disabled.'],
+    'email in use' => [true, true, 'Email in use. Ask an admin to link it.'],
+]);

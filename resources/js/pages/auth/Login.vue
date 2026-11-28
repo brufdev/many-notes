@@ -16,6 +16,7 @@ defineOptions({ layout: GuestLayout });
 
 defineProps<{
     providers: object;
+    canLogInWithPassword: boolean;
     canResetPassword: boolean;
     canRegister: boolean;
 }>();
@@ -35,11 +36,7 @@ const page = usePage();
         v-if="Object.values(providers).length > 0"
         class="flex justify-center gap-2 text-sm font-semibold"
     >
-        <div
-            v-for="provider in Object.values(providers)"
-            :key="'provider-' + provider"
-            class="w-1/2"
-        >
+        <div v-for="provider in Object.values(providers)" :key="provider.value" class="w-1/2">
             <LinkButton :href="'/oauth/' + provider.value" full>
                 <ArrowDownTray class="h-5 w-5 rotate-270" />
                 {{ provider.name }}
@@ -47,35 +44,50 @@ const page = usePage();
         </div>
     </div>
 
-    <div v-if="Object.values(providers).length > 0" class="relative flex items-center">
-        <div class="border-light-base-300 dark:border-base-500 flex-grow border-t"></div>
-        <span class="mx-4 flex-shrink">Or continue with</span>
-        <div class="border-light-base-300 dark:border-base-500 flex-grow border-t"></div>
-    </div>
+    <template v-if="canLogInWithPassword">
+        <div v-if="Object.values(providers).length > 0" class="relative flex items-center">
+            <div class="border-light-base-300 dark:border-base-500 flex-grow border-t"></div>
+            <span class="mx-4 flex-shrink">Or continue with</span>
+            <div class="border-light-base-300 dark:border-base-500 flex-grow border-t"></div>
+        </div>
 
-    <Form
-        v-slot="{ errors, processing }"
-        v-bind="LoginController.store.form()"
-        class="flex flex-col gap-6 inert:pointer-events-none"
-        autocomplete="off"
-        novalidate
-        disable-while-processing
-        :reset-on-success="['password']"
-    >
-        <Input name="email" type="email" label="Email" :error="errors.email" required autofocus />
-        <Input name="password" type="password" label="Password" :error="errors.password" required />
-        <Checkbox name="remember" label="Remember me" />
-        <Submit label="Sign in" full-width :processing="processing" />
-    </Form>
+        <Form
+            v-slot="{ errors, processing }"
+            v-bind="LoginController.store.form()"
+            class="flex flex-col gap-6 inert:pointer-events-none"
+            autocomplete="off"
+            novalidate
+            disable-while-processing
+            :reset-on-success="['password']"
+        >
+            <Input
+                name="email"
+                type="email"
+                label="Email"
+                :error="errors.email"
+                required
+                autofocus
+            />
+            <Input
+                name="password"
+                type="password"
+                label="Password"
+                :error="errors.password"
+                required
+            />
+            <Checkbox name="remember" label="Remember me" />
+            <Submit label="Sign in" full-width :processing="processing" />
+        </Form>
 
-    <div class="flex flex-col gap-2 text-center text-sm">
-        <p v-if="canResetPassword">
-            <TextLink href="forgot-password" label="Forgot your password?" />
-        </p>
+        <div class="flex flex-col gap-2 text-center text-sm">
+            <p v-if="canResetPassword">
+                <TextLink href="forgot-password" label="Forgot your password?" />
+            </p>
 
-        <p v-if="canRegister">
-            Don't have an account?
-            <TextLink :href="register().url" label="Sign up" />
-        </p>
-    </div>
+            <p v-if="canRegister">
+                Don't have an account?
+                <TextLink :href="register().url" label="Sign up" />
+            </p>
+        </div>
+    </template>
 </template>

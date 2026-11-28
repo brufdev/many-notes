@@ -27,9 +27,11 @@ final readonly class ValidateOAuthRegistration
         $isEmailTaken = User::query()->whereRaw('LOWER(email) = LOWER(?)', [$email])->exists();
 
         if ($isEmailTaken) {
-            $message = __('Email in use. Log in to link :provider.', [
-                'provider' => app(GetOAuthProviderName::class)->handle($provider),
-            ]);
+            $message = app(IsLocalAuthEnabled::class)->handle()
+                ? __('Email in use. Log in to link :provider.', [
+                    'provider' => app(GetOAuthProviderName::class)->handle($provider),
+                ])
+                : __('Email in use. Ask an admin to link it.');
 
             throw new OAuthLoginFailed($message);
         }

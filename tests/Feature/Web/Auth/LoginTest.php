@@ -3,11 +3,14 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
 it('returns a successful response', function (): void {
     $response = $this->get(route('login'));
 
-    $response->assertStatus(200);
+    $response->assertOk()->assertInertia(
+        fn(Assert $page): Assert => $page->component('auth/Login')->where('canLogInWithPassword', true),
+    );
 });
 
 it('successfully authenticates a user for the first time', function (): void {
