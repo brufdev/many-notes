@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Notification;
 
 it('returns a successful response', function (): void {
     $response = $this->get(route('forgot.password'));
@@ -27,6 +29,23 @@ it('sends a password reset link', function (): void {
 
     $response->assertInertiaFlash('status', 'We have emailed your password reset link.');
 });
+
+it('builds the emailed link from the app url', function (string $header): void {
+    config()->set('app.url', 'https://example.com/notes/');
+    Notification::fake();
+    $user = User::factory()->create(['email' => 'bob@example.com']);
+
+    $this->withHeaders([$header => 'evil.example'])->post(route('forgot.password.store'), [
+        'email' => 'bob@example.com',
+    ]);
+
+    Notification::assertSentTo(
+        $user,
+        ResetPassword::class,
+        fn(ResetPassword $notification): bool => $notification->toMail($user)->actionUrl
+            === "https://example.com/notes/reset-password/{$notification->token}?email=bob%40example.com",
+    );
+})->with(['X-Forwarded-Host', 'Host']);
 
 it('fails sending a password reset link', function (): void {
     $response = $this->post(route('forgot.password'), [

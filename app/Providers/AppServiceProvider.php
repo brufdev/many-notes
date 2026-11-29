@@ -8,6 +8,8 @@ use App\Models\Setting;
 use App\Services\FilesystemManager;
 use Carbon\CarbonImmutable;
 use Exception;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -50,6 +52,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->configureModels();
         $this->configureResources();
         $this->configureValidation();
+        $this->configureNotifications();
         $this->configureVite();
         $this->configureSocialite();
         $this->configureInertiaExceptions();
@@ -112,6 +115,17 @@ final class AppServiceProvider extends ServiceProvider
         Email::defaults(fn(): Email => Rule::email()
             ->withNativeValidation()
             ->rules(['string', 'max:255', 'lowercase']));
+    }
+
+    /** Configure the application's notifications. */
+    private function configureNotifications(): void
+    {
+        ResetPassword::createUrlUsing(function (mixed $user, string $token): string {
+            /** @var CanResetPassword $user */
+            $path = route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false);
+
+            return mb_rtrim(config()->string('app.url'), '/') . $path;
+        });
     }
 
     /** Configure the application's Vite instance. */
