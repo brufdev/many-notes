@@ -84,8 +84,8 @@ useEcho(`User.${userId.value}`, 'VaultListUpdatedEvent', () => {
         </div>
     </Teleport>
 
-    <div class="flex flex-1 flex-col">
-        <div class="flex items-center justify-between p-4">
+    <div class="flex min-w-0 flex-1 flex-col">
+        <div class="mx-auto flex w-full max-w-4xl items-center justify-between p-4">
             <div class="text-lg font-semibold">My vaults</div>
             <div class="flex items-center gap-3">
                 <button
@@ -113,8 +113,8 @@ useEcho(`User.${userId.value}`, 'VaultListUpdatedEvent', () => {
                 </button>
             </div>
         </div>
-        <div class="mb-4 flex flex-grow flex-col overflow-y-auto px-4">
-            <div class="flex flex-col">
+        <div class="mb-4 flex-grow overflow-y-auto">
+            <div class="mx-auto flex w-full max-w-4xl flex-col px-4">
                 <template v-if="visibleVaults">
                     <div
                         v-for="vault in visibleVaults"

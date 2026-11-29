@@ -331,7 +331,7 @@ useEcho<{ data: { user_id: number } }>(
     >
         <div
             class="mx-auto flex h-full w-full flex-col transition-all duration-300 ease-in-out"
-            :class="layoutStore.isContentWidthFull ? 'max-w-full' : 'max-w-[48rem]'"
+            :class="layoutStore.isContentWidthFull ? 'max-w-full' : 'max-w-4xl'"
         >
             <VaultFile
                 v-if="openedFile"
