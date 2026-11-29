@@ -14,6 +14,7 @@ declare module '@inertiajs/core' {
         flashDataType: {
             status?: string;
             error?: string;
+            review_settings?: boolean;
         };
     }
 }

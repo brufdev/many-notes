@@ -55,6 +55,7 @@ it('keeps the user name and email on OAuth login', function (): void {
 });
 
 it('creates an account through OAuth', function (): void {
+    User::factory()->create();
     $settings = Setting::create();
     app()->bind(Setting::class, fn(): Setting => $settings->refresh());
     $this->withSession(['oauth.pending' => [

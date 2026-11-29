@@ -24,7 +24,26 @@ it('returns 404 if the registration is not enabled', function (): void {
     $response->assertStatus(404);
 });
 
+it('sends the first account to the admin settings', function (): void {
+    $password = fake()->password(8);
+    $email = fake()->email();
+
+    $response = $this->post(route('register'), [
+        'name' => fake()->name(),
+        'email' => $email,
+        'password' => $password,
+        'password_confirmation' => $password,
+    ]);
+
+    $this->assertAuthenticated();
+    expect(User::query()->where('email', $email)->sole()->role)->toBe(UserRole::SUPER_ADMIN);
+    expect(app(Setting::class)->fresh()->registration)->toBeFalse();
+    $response->assertInertiaFlash('review_settings', true);
+    $response->assertRedirect(route('admin.settings.edit'));
+});
+
 it('successfully registers a user', function (): void {
+    User::factory()->create();
     $password = fake()->password(8);
     $email = fake()->email();
 
@@ -37,6 +56,8 @@ it('successfully registers a user', function (): void {
 
     $this->assertAuthenticated();
     expect(User::query()->where('email', $email)->sole()->password_verified_at)->not->toBeNull();
+    expect(app(Setting::class)->fresh()->registration)->toBeTrue();
+    $response->assertInertiaFlashMissing('review_settings');
     $response->assertRedirect(route('vaults.index'));
 });
 

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\UserRole;
 use App\Models\Setting;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -36,7 +37,21 @@ it('shows the account creation confirmation', function (): void {
     );
 });
 
+it('sends the first account to the admin settings', function (): void {
+    $this->withSession(['oauth.pending' => $this->pendingRegistration]);
+
+    $response = $this->post(route('oauth.registration.store'));
+
+    $user = User::query()->where('email', 'alice@example.com')->sole();
+    $this->assertAuthenticatedAs($user);
+    expect($user->role)->toBe(UserRole::SUPER_ADMIN);
+    expect($this->settings->refresh()->registration)->toBeFalse();
+    $response->assertInertiaFlash('review_settings', true);
+    $response->assertRedirect(route('admin.settings.edit'));
+});
+
 it('creates the account', function (?string $name, string $expectedName): void {
+    User::factory()->create();
     $this->withSession(['oauth.pending' => [...$this->pendingRegistration, 'name' => $name]]);
 
     $response = $this->post(route('oauth.registration.store'));
@@ -51,7 +66,9 @@ it('creates the account', function (?string $name, string $expectedName): void {
     expect($socialAccount->provider_user_id)->toBe('1234567890');
     expect($socialAccount->email)->toBe('alice@example.com');
     expect($socialAccount->last_used_at)->not->toBeNull();
+    expect($this->settings->refresh()->registration)->toBeTrue();
     $response->assertSessionMissing('oauth.pending');
+    $response->assertInertiaFlashMissing('review_settings');
     $response->assertRedirect(route('vaults.index'));
 })->with([
     'with a name from the provider' => ['Alice', 'Alice'],

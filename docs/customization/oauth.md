@@ -158,7 +158,7 @@ environment:
 
 ## Accounts
 
-The first time someone logs in with a provider, Many Notes asks them to confirm, and then creates an account. This needs registration to be enabled in the admin settings, and the provider must send an email address.
+The first time someone logs in with a provider, Many Notes asks them to confirm, and then creates an account. This needs registration to be enabled in the admin settings, which turns off after the first account is created, and the provider must send an email address.
 
 If an account already uses that email, nothing is linked automatically. The user logs in to that account and adds the provider from **Linked accounts** in the user menu. With local authentication disabled, they can log in with a provider that is already linked, or ask an admin for a link.
 

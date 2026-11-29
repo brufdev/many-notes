@@ -7,7 +7,7 @@ import { getStatusMessage } from '@/composables/useRequest';
 import { useToast } from '@/composables/useToast';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import { AdminEditableSettings } from '@/types/settings';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { useEcho, useSocketId } from '@laravel/echo-vue';
 import { reactive } from 'vue';
 
@@ -19,6 +19,7 @@ defineProps<{
 
 const { createToast } = useToast();
 const socketId = useSocketId();
+const reviewSettings = usePage().flash.review_settings === true;
 
 const saving = reactive<Record<keyof AdminEditableSettings, boolean>>({
     registration: false,
@@ -64,6 +65,13 @@ useReloadOnPopstate({ only: ['settings'] });
     <Head title="Settings" />
 
     <AdminPage>
+        <div
+            v-if="reviewSettings"
+            class="border-primary-400 dark:border-primary-500 bg-primary-400/10 dark:bg-primary-500/10 mt-4 rounded-md border px-3 py-2 text-sm"
+        >
+            <p class="font-semibold">Registration is now disabled</p>
+            <p>Review the settings below.</p>
+        </div>
         <div class="divide-light-base-300 dark:divide-base-500 flex flex-col divide-y">
             <div class="py-4">
                 <CheckboxToggle

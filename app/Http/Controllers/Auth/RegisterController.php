@@ -35,6 +35,12 @@ final readonly class RegisterController
 
         $request->session()->regenerate();
 
+        if ($user->isSuperAdmin()) {
+            Inertia::flash('review_settings', true);
+
+            return redirect(route('admin.settings.edit', absolute: false));
+        }
+
         return redirect()->intended(route('vaults.index', absolute: false));
     }
 }

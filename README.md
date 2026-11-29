@@ -91,6 +91,8 @@ Make sure to change the IDs and the address used to access the application. Feel
 docker compose up -d
 ```
 
+Open the application address and create your account. The first account becomes the super admin, and registration turns off until you enable it in the admin settings.
+
 To use PostgreSQL, MySQL, or MariaDB instead of SQLite, read the [different database guide](./docs/installation/docker-different-database.md).
 
 ## Customization
