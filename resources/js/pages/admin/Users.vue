@@ -5,13 +5,18 @@ import MenuItem from '@/components/menu/MenuItem.vue';
 import NotificationMenu from '@/components/menu/NotificationMenu.vue';
 import UserMenu from '@/components/menu/UserMenu.vue';
 import OAuthLinkModal from '@/components/modal/OAuthLinkModal.vue';
+import PasswordResetLinkModal from '@/components/modal/PasswordResetLinkModal.vue';
 import RequestConfirmationModal from '@/components/modal/RequestConfirmationModal.vue';
+import UserEmailModal from '@/components/modal/UserEmailModal.vue';
 import { useModalManager } from '@/composables/useModalManager';
 import EllipsisVertical from '@/icons/EllipsisVertical.vue';
 import Link from '@/icons/Link.vue';
+import Lock from '@/icons/Lock.vue';
+import PencilSquare from '@/icons/PencilSquare.vue';
 import Trash from '@/icons/Trash.vue';
 import { reloadWithLoading } from '@/inertia/reloadWithLoading';
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import { useSettingStore } from '@/stores/setting';
 import { OAuthProviderOption, PendingLink, UserListItem } from '@/types';
 import { formatExtendedDate } from '@/utils/time';
 import { Head } from '@inertiajs/vue3';
@@ -24,6 +29,7 @@ defineProps<{
 }>();
 
 const { openModal } = useModalManager();
+const settingStore = useSettingStore();
 
 const roleLabels: Record<string, string> = {
     ADMIN: 'Admin',
@@ -36,6 +42,23 @@ const passwordLabel = (user: UserListItem): string => {
     }
 
     return user.password_verified_at ? 'Password verified' : 'Password not verified';
+};
+
+const openEditEmail = (user: UserListItem) => {
+    openModal(UserEmailModal, {
+        title: 'Edit email',
+        userId: user.id,
+        userEmail: user.email,
+    });
+};
+
+const openPasswordResetLink = (user: UserListItem) => {
+    openModal(PasswordResetLinkModal, {
+        title: 'Password reset link',
+        userId: user.id,
+        userName: user.name,
+        userEmail: user.email,
+    });
 };
 
 const openLinkAccount = (user: UserListItem, providers: OAuthProviderOption[]) => {
@@ -88,19 +111,30 @@ const openCancelLinkConfirmation = (user: UserListItem, pendingLink: PendingLink
                         <span v-if="roleLabels[user.role]" class="text-xs">
                             {{ roleLabels[user.role] }}
                         </span>
-                        <Menu
-                            v-if="
-                                user.can_manage &&
-                                (providers.length > 0 || user.pending_links.length > 0)
-                            "
-                            type="dropdown"
-                        >
+                        <Menu v-if="user.can_manage" type="dropdown">
                             <template #trigger>
                                 <EllipsisVertical class="h-5 w-5" />
                             </template>
 
                             <template #default="{ closeMenu }">
                                 <div class="min-w-[10rem] whitespace-nowrap">
+                                    <MenuItem
+                                        label="Edit email"
+                                        :icon="PencilSquare"
+                                        @click="
+                                            closeMenu();
+                                            openEditEmail(user);
+                                        "
+                                    />
+                                    <MenuItem
+                                        v-if="settingStore.local_auth_enabled"
+                                        label="Password reset link"
+                                        :icon="Lock"
+                                        @click="
+                                            closeMenu();
+                                            openPasswordResetLink(user);
+                                        "
+                                    />
                                     <MenuItem
                                         v-if="providers.length > 0"
                                         label="Link account"

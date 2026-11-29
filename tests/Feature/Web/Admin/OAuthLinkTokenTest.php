@@ -118,10 +118,7 @@ it('fails to manage link tokens without permission', function (UserRole $actor, 
     ]))->assertForbidden();
     $this->assertModelExists($linkToken);
     $this->assertDatabaseCount('oauth_link_tokens', 1);
-})->with([
-    'a non-admin' => [UserRole::USER, UserRole::USER],
-    'an admin on the super admin' => [UserRole::ADMIN, UserRole::SUPER_ADMIN],
-]);
+})->with('unauthorized user managers');
 
 it('fails to cancel a link token of another user', function (): void {
     $linkToken = OAuthLinkToken::factory()->create();

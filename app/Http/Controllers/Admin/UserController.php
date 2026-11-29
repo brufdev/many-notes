@@ -6,12 +6,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\GetAvailableOAuthProviders;
 use App\Actions\GetOAuthProviderName;
+use App\Actions\UpdateUserEmail;
+use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Models\OAuthLinkToken;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Support\AvailableOAuthProvider;
 use App\ViewModels\UserListItemViewModel;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,5 +58,18 @@ final readonly class UserController
                 $getAvailableOAuthProviders->handle(),
             )),
         ]);
+    }
+
+    public function update(
+        UpdateUserRequest $request,
+        User $user,
+        #[CurrentUser] User $admin,
+        UpdateUserEmail $updateUserEmail,
+    ): HttpResponse {
+        abort_unless($admin->can('manage', $user), 403);
+
+        $updateUserEmail->handle($user, $request->safe()->string('email')->value());
+
+        return response()->noContent();
     }
 }

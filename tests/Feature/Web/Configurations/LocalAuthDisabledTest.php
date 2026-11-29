@@ -14,11 +14,8 @@ use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
 beforeEach(function (): void {
-    config()->set('settings.local_auth.enabled', false);
-    config()->set('services.github.client_id', str()->random(20));
-    config()->set('services.github.client_secret', str()->random(40));
+    disableLocalAuth();
     config()->set('services.github.redirect', 'http://localhost/oauth/github/callback');
-    config()->set('services.github.post_logout_redirect_uri', 'https://github.com');
 });
 
 it('redirects the user to the OAuth authentication page', function (): void {

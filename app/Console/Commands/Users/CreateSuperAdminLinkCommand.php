@@ -6,8 +6,8 @@ namespace App\Console\Commands\Users;
 
 use App\Actions\CreateOAuthLinkUrl;
 use App\Actions\GetAvailableOAuthProviders;
+use App\Actions\GetSuperAdmin;
 use App\Enums\OAuthLinkLifetime;
-use App\Enums\UserRole;
 use App\Models\User;
 use App\Support\AvailableOAuthProvider;
 use Illuminate\Console\Command;
@@ -34,6 +34,7 @@ final class CreateSuperAdminLinkCommand extends Command
     public function handle(
         GetAvailableOAuthProviders $getAvailableOAuthProviders,
         CreateOAuthLinkUrl $createOAuthLinkUrl,
+        GetSuperAdmin $getSuperAdmin,
     ): int {
         $provider = $this->argument('provider');
         $providers = array_map(
@@ -47,7 +48,7 @@ final class CreateSuperAdminLinkCommand extends Command
             return self::FAILURE;
         }
 
-        $superAdmin = User::query()->where('role', UserRole::SUPER_ADMIN)->oldest('id')->first();
+        $superAdmin = $getSuperAdmin->handle();
 
         if (!$superAdmin instanceof User) {
             $this->error('There is no Super Admin');

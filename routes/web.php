@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\OAuthLinkTokenController;
+use App\Http\Controllers\Admin\PasswordResetTokenController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
@@ -103,6 +104,10 @@ Route::middleware('auth')->group(function (): void {
 
         Route::prefix('admin/users')->name('admin.users.')->group(function (): void {
             Route::get('', [UserController::class, 'index'])->name('index');
+            Route::patch('{user}', [UserController::class, 'update'])->name('update');
+            Route::post('{user}/password-reset-tokens', [PasswordResetTokenController::class, 'store'])
+                ->middleware(EnsureLocalAuthIsEnabled::class)
+                ->name('password.reset.tokens.store');
 
             Route::prefix('{user}/link-tokens')->name('link.tokens.')->scopeBindings()->group(function (): void {
                 Route::post('', [OAuthLinkTokenController::class, 'store'])->name('store');
@@ -141,12 +146,12 @@ Route::middleware(['guest', 'throttle'])->group(function (): void {
                 ->name('forgot.password');
             Route::post('forgot-password', [ForgotPasswordController::class, 'store'])
                 ->name('forgot.password.store');
-
-            Route::get('reset-password/{token}', [ResetPasswordController::class, 'create'])
-                ->name('password.reset');
-            Route::post('reset-password/{token}', [ResetPasswordController::class, 'store'])
-                ->name('password.reset.store');
         });
+
+        Route::get('reset-password/{token}', [ResetPasswordController::class, 'create'])
+            ->name('password.reset');
+        Route::post('reset-password/{token}', [ResetPasswordController::class, 'store'])
+            ->name('password.reset.store');
     });
 
     Route::prefix('oauth/registration')->name('oauth.registration.')->group(function (): void {

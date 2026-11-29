@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import { store } from '@/actions/App/Http/Controllers/Admin/OAuthLinkTokenController';
-import ModelInput from '@/components/form/ModelInput.vue';
-import PrimaryButton from '@/components/ui/PrimaryButton.vue';
+import OneTimeUrl from '@/components/ui/OneTimeUrl.vue';
 import SecondaryButton from '@/components/ui/SecondaryButton.vue';
-import { useModalManager } from '@/composables/useModalManager';
 import { useRequest } from '@/composables/useRequest';
-import { useToast } from '@/composables/useToast';
 import { reloadWithLoading } from '@/inertia/reloadWithLoading';
 import { OAuthProviderOption } from '@/types';
 import { computed, ref } from 'vue';
@@ -16,8 +13,6 @@ const props = defineProps<{
     providers: OAuthProviderOption[];
 }>();
 
-const { closeModal } = useModalManager();
-const { createToast } = useToast();
 const request = useRequest<{ provider: string; lifetime: number }>({
     provider: '',
     lifetime: 15,
@@ -33,7 +28,6 @@ const url = ref('');
 const lifetimeLabel = computed(
     () => lifetimes.find(lifetime => lifetime.value === request.lifetime)?.label
 );
-const canCopy = !!navigator.clipboard;
 
 const createLink = (provider: string) => {
     request.provider = provider;
@@ -43,15 +37,6 @@ const createLink = (provider: string) => {
             reloadWithLoading({ only: ['users'] });
         },
     });
-};
-
-const copyLink = async () => {
-    await navigator.clipboard.writeText(url.value);
-    createToast('Link copied', 'success');
-};
-
-const selectLink = (event: FocusEvent) => {
-    (event.target as HTMLInputElement).select();
 };
 </script>
 
@@ -84,19 +69,7 @@ const selectLink = (event: FocusEvent) => {
             </SecondaryButton>
         </div>
     </div>
-    <div v-else class="flex flex-col gap-4">
-        <ModelInput
-            v-model="url"
-            name="url"
-            type="text"
-            aria-label="Link URL"
-            readonly
-            @focus="selectLink"
-        />
-        <p class="text-sm">Send it to {{ userName }}. Works once, for {{ lifetimeLabel }}.</p>
-        <div class="flex justify-end gap-2 py-1">
-            <SecondaryButton @click="closeModal">Close</SecondaryButton>
-            <PrimaryButton v-if="canCopy" @click="copyLink">Copy</PrimaryButton>
-        </div>
-    </div>
+    <OneTimeUrl v-else :url="url">
+        <p>Send it to {{ userName }}. Works once, for {{ lifetimeLabel }}.</p>
+    </OneTimeUrl>
 </template>

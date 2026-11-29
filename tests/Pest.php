@@ -60,6 +60,14 @@ expect()->extend('toBeOne', fn() => $this->toBe(1));
 |
 */
 
+function disableLocalAuth(): void
+{
+    config()->set('settings.local_auth.enabled', false);
+    config()->set('services.github.client_id', str()->random(20));
+    config()->set('services.github.client_secret', str()->random(40));
+    config()->set('services.github.post_logout_redirect_uri', 'https://github.com');
+}
+
 /** @param array<string, string|null> $entries */
 function createZipUpload(array $entries): UploadedFile
 {
