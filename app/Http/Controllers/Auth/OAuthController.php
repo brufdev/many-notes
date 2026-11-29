@@ -9,10 +9,13 @@ use App\Actions\FindOAuthUser;
 use App\Actions\ForgetPendingOAuthRegistration;
 use App\Actions\GetOAuthRedirectUrl;
 use App\Actions\LinkOAuthAccount;
+use App\Actions\StorePendingOAuthLink;
 use App\Actions\StorePendingOAuthRegistration;
 use App\Actions\ValidateOAuthRegistration;
+use App\Data\PendingOAuthLink;
 use App\Exceptions\OAuthLoginFailed;
 use App\Http\Requests\Auth\OAuthRequest;
+use App\Models\OAuthLinkToken;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -38,12 +41,25 @@ final readonly class OAuthController
         ValidateOAuthRegistration $validateOAuthRegistration,
         ForgetPendingOAuthRegistration $forgetPendingOAuthRegistration,
         StorePendingOAuthRegistration $storePendingOAuthRegistration,
+        StorePendingOAuthLink $storePendingOAuthLink,
     ): RedirectResponse {
         $forgetPendingOAuthRegistration->handle();
+        $request->session()->forget(PendingOAuthLink::SESSION_KEY);
 
         $provider = $request->safe()->string('provider')->value();
         $linkProvider = $request->session()->pull('oauth.link');
+        $linkToken = $request->session()->pull(OAuthLinkToken::SESSION_KEY);
         $currentUser = $request->user();
+
+        if (is_string($linkToken)) {
+            try {
+                $storePendingOAuthLink->handle($linkToken, $provider, $fetchOAuthIdentity->handle($provider));
+            } catch (OAuthLoginFailed $exception) {
+                return $this->fail($currentUser, $exception->getMessage());
+            }
+
+            return redirect(route('oauth.link.confirm.create', ['token' => $linkToken], false));
+        }
 
         if ($currentUser instanceof User && $linkProvider !== $provider) {
             return $this->redirectHome($currentUser);

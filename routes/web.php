@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\OAuthLinkTokenController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OAuthController;
+use App\Http\Controllers\Auth\OAuthLinkConfirmationController;
+use App\Http\Controllers\Auth\OAuthLinkController;
 use App\Http\Controllers\Auth\OAuthRegistrationController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
@@ -100,10 +103,26 @@ Route::middleware('auth')->group(function (): void {
 
         Route::prefix('admin/users')->name('admin.users.')->group(function (): void {
             Route::get('', [UserController::class, 'index'])->name('index');
+
+            Route::prefix('{user}/link-tokens')->name('link.tokens.')->scopeBindings()->group(function (): void {
+                Route::post('', [OAuthLinkTokenController::class, 'store'])->name('store');
+                Route::delete('{oauthLinkToken}', [OAuthLinkTokenController::class, 'destroy'])->name('destroy');
+            });
         });
     });
 
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+});
+
+Route::middleware('throttle')->prefix('oauth/link/{token}')->name('oauth.link.')->group(function (): void {
+    Route::get('', [OAuthLinkController::class, 'create'])->name('create');
+    Route::post('', [OAuthLinkController::class, 'store'])->name('store');
+
+    Route::prefix('confirm')->name('confirm.')->group(function (): void {
+        Route::get('', [OAuthLinkConfirmationController::class, 'create'])->name('create');
+        Route::post('', [OAuthLinkConfirmationController::class, 'store'])->name('store');
+        Route::delete('', [OAuthLinkConfirmationController::class, 'destroy'])->name('destroy');
+    });
 });
 
 Route::middleware(['guest', 'throttle'])->group(function (): void {

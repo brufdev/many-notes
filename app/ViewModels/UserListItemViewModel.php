@@ -9,7 +9,10 @@ use Carbon\CarbonImmutable;
 
 final readonly class UserListItemViewModel
 {
-    /** @param array<int, string> $linked_providers */
+    /**
+     * @param array<int, string> $linked_providers
+     * @param array<int, array{id: int, provider: string, expires_at: CarbonImmutable}> $pending_links
+     */
     public function __construct(
         public int $id,
         public string $name,
@@ -18,12 +21,17 @@ final readonly class UserListItemViewModel
         public array $linked_providers,
         public bool $has_password,
         public ?CarbonImmutable $password_verified_at,
+        public array $pending_links,
+        public bool $can_manage,
     ) {
         //
     }
 
-    /** @param array<int, string> $linkedProviders */
-    public static function fromModel(User $user, array $linkedProviders): self
+    /**
+     * @param array<int, string> $linkedProviders
+     * @param array<int, array{id: int, provider: string, expires_at: CarbonImmutable}> $pendingLinks
+     */
+    public static function fromModel(User $user, array $linkedProviders, array $pendingLinks, bool $canManage): self
     {
         return new self(
             $user->id,
@@ -33,6 +41,8 @@ final readonly class UserListItemViewModel
             $linkedProviders,
             $user->password !== null,
             $user->password_verified_at,
+            $pendingLinks,
+            $canManage,
         );
     }
 
@@ -47,6 +57,8 @@ final readonly class UserListItemViewModel
             'linked_providers' => $this->linked_providers,
             'has_password' => $this->has_password,
             'password_verified_at' => $this->password_verified_at,
+            'pending_links' => $this->pending_links,
+            'can_manage' => $this->can_manage,
         ];
     }
 }

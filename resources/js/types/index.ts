@@ -41,9 +41,17 @@ export interface LinkedAccount {
     can_unlink: boolean;
 }
 
+export interface PendingLink {
+    id: number;
+    provider: string;
+    expires_at: string;
+}
+
 export interface UserListItem extends User {
     linked_providers: string[];
     password_verified_at: string | null;
+    pending_links: PendingLink[];
+    can_manage: boolean;
 }
 
 export interface OAuthProviderOption {

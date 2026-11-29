@@ -28,6 +28,7 @@ use Override;
  * @property-read string|null $last_visited_url
  * @property-read UserRole $role
  * @property-read Collection<int, SocialAccount> $socialAccounts
+ * @property-read Collection<int, OAuthLinkToken> $pendingOAuthLinkTokens
  * @property-read Collection<int, Vault> $vaults
  * @property-read Collection<int, VaultCollaborator> $collaborations
  */
@@ -61,6 +62,18 @@ final class User extends Authenticatable
     public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);
+    }
+
+    /** @return HasMany<OAuthLinkToken, $this> */
+    public function oauthLinkTokens(): HasMany
+    {
+        return $this->hasMany(OAuthLinkToken::class);
+    }
+
+    /** @return HasMany<OAuthLinkToken, $this> */
+    public function pendingOAuthLinkTokens(): HasMany
+    {
+        return $this->oauthLinkTokens()->pending();
     }
 
     /** @return HasMany<Vault, $this> */
