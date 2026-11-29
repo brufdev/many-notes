@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { destroy } from '@/actions/App/Http/Controllers/Admin/OAuthLinkTokenController';
+import AdminPage from '@/components/admin/AdminPage.vue';
 import Menu from '@/components/menu/Menu.vue';
 import MenuItem from '@/components/menu/MenuItem.vue';
-import NotificationMenu from '@/components/menu/NotificationMenu.vue';
-import UserMenu from '@/components/menu/UserMenu.vue';
 import OAuthLinkModal from '@/components/modal/OAuthLinkModal.vue';
 import PasswordResetLinkModal from '@/components/modal/PasswordResetLinkModal.vue';
 import RequestConfirmationModal from '@/components/modal/RequestConfirmationModal.vue';
@@ -87,19 +86,8 @@ const openCancelLinkConfirmation = (user: UserListItem, pendingLink: PendingLink
 <template>
     <Head title="Users" />
 
-    <Teleport defer to="#app-header">
-        <div class="flex items-center gap-3"></div>
-
-        <div class="flex items-center gap-3">
-            <NotificationMenu />
-
-            <UserMenu />
-        </div>
-    </Teleport>
-
-    <div class="flex min-w-0 flex-1 flex-col">
-        <div class="p-4 text-lg font-semibold">Users</div>
-        <ul class="mb-4 flex flex-grow flex-col overflow-y-auto px-4">
+    <AdminPage>
+        <ul class="flex flex-col">
             <li
                 v-for="user in users"
                 :key="user.id"
@@ -190,5 +178,5 @@ const openCancelLinkConfirmation = (user: UserListItem, pendingLink: PendingLink
                 </span>
             </li>
         </ul>
-    </div>
+    </AdminPage>
 </template>

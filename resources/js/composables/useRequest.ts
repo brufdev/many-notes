@@ -16,6 +16,10 @@ const STATUS_MESSAGES: Record<number, string> = {
     503: 'Service Unavailable',
 };
 
+export function getStatusMessage(status?: number): string {
+    return (status && STATUS_MESSAGES[status]) || GENERIC_MESSAGE;
+}
+
 type RequestMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 export interface RequestOptions<TResponse> {
@@ -71,7 +75,7 @@ export function useRequest<TForm extends FormDataType<TForm>>(initialData: TForm
             },
             onSuccess: response => options.onSuccess?.(response as TResponse),
             onError: errors => options.onInvalid?.(errors),
-            onHttpException: response => fail(STATUS_MESSAGES[response.status] ?? GENERIC_MESSAGE),
+            onHttpException: response => fail(getStatusMessage(response.status)),
             onNetworkError: () => fail(GENERIC_MESSAGE),
             onFinish: () => options.onFinish?.(),
         }).catch(() => {});

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\OAuthLinkTokenController;
 use App\Http\Controllers\Admin\PasswordResetTokenController;
+use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
@@ -19,7 +20,6 @@ use App\Http\Controllers\LinkedAccountController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\SettingController;
 use App\Http\Controllers\VaultCollaborationAcceptController;
 use App\Http\Controllers\VaultCollaborationController;
 use App\Http\Controllers\VaultCollaborationDeclineController;
@@ -99,10 +99,15 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('{socialAccount}', [LinkedAccountController::class, 'destroy'])->name('destroy');
     });
 
-    Route::middleware([EnsureUserIsAdmin::class])->group(function (): void {
-        Route::patch('settings', [SettingController::class, 'update'])->name('settings.update');
+    Route::middleware([EnsureUserIsAdmin::class])->prefix('admin')->name('admin.')->group(function (): void {
+        Route::redirect('', '/admin/settings')->name('index');
 
-        Route::prefix('admin/users')->name('admin.users.')->group(function (): void {
+        Route::prefix('settings')->name('settings.')->group(function (): void {
+            Route::get('', [SettingController::class, 'edit'])->name('edit');
+            Route::patch('', [SettingController::class, 'update'])->name('update');
+        });
+
+        Route::prefix('users')->name('users.')->group(function (): void {
             Route::get('', [UserController::class, 'index'])->name('index');
             Route::patch('{user}', [UserController::class, 'update'])->name('update');
             Route::post('{user}/password-reset-tokens', [PasswordResetTokenController::class, 'store'])

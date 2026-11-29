@@ -22,7 +22,7 @@ Before removing their last linked account, users must log in with their password
 
 Accounts created through a provider before this version have a password that nobody knows. Users who need one can use **Forgot password** if email is configured, or ask an admin for a [password reset link](./docs/support/faqs.md#a-user-cant-log-in).
 
-Emails saved by earlier provider logins may contain capitals, which blocks logging in with a password. Users can fix this in **Profile**, and admins from **Users**.
+Emails saved by earlier provider logins may contain capitals, which blocks logging in with a password. Users can fix this in **Profile**, and admins on the **Users** tab of the admin area.
 
 When local authentication is disabled, logging in with a password, registering, and resetting a password are now blocked. Logging in with a provider also no longer copies its name and email to the account.
 

@@ -7,7 +7,6 @@ import HelpModal from '@/components/modal/HelpModal.vue';
 import LinkedAccountsModal from '@/components/modal/LinkedAccountsModal.vue';
 import PasswordEditModal from '@/components/modal/PasswordEditModal.vue';
 import ProfileEditModal from '@/components/modal/ProfileEditModal.vue';
-import SettingEditModal from '@/components/modal/SettingEditModal.vue';
 import Avatar from '@/components/ui/Avatar.vue';
 import { useModalManager } from '@/composables/useModalManager';
 import { useTheme } from '@/composables/useTheme';
@@ -22,8 +21,7 @@ import MessageCircleQuestionMark from '@/icons/MessageCircleQuestionMark.vue';
 import Moon from '@/icons/Moon.vue';
 import Spellcheck from '@/icons/Spellcheck.vue';
 import User from '@/icons/User.vue';
-import UserGroup from '@/icons/UserGroup.vue';
-import { index as usersIndex } from '@/routes/admin/users';
+import { edit as editAdminSettings } from '@/routes/admin/settings';
 import { logout } from '@/routes/index';
 import { index } from '@/routes/vaults';
 import { useSettingStore } from '@/stores/setting';
@@ -131,18 +129,9 @@ const avatarName = computed(() => {
 
                 <MenuItem
                     v-if="user?.role !== 'USER'"
-                    label="Users"
-                    :icon="UserGroup"
-                    :href="usersIndex.url()"
-                />
-
-                <MenuItem
-                    label="Settings"
+                    label="Admin"
                     :icon="Cog6Tooth"
-                    @click="
-                        closeMenu();
-                        openModal(SettingEditModal, { title: 'Settings' });
-                    "
+                    :href="editAdminSettings.url()"
                 />
 
                 <MenuDivider />

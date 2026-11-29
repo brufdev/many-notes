@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Broadcast;
 
 Broadcast::channel('User.{userId}', fn(User $user, int $userId): bool => (int) $user->id === $userId);
 
+Broadcast::channel('Admin', fn(User $user): bool => $user->isAdmin());
+
 Broadcast::channel('Vault.{vaultId}', function (User $user, int $vaultId): bool {
     $vault = Vault::find($vaultId);
 

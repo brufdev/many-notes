@@ -6,7 +6,6 @@ namespace App\Http\Middleware;
 
 use App\Actions\GetAvailableOAuthProviders;
 use App\Actions\IsLocalAuthEnabled;
-use App\Models\Setting;
 use App\Services\UploadLimit;
 use App\Support\AppMetadata;
 use App\ViewModels\NotificationViewModelResolver;
@@ -49,7 +48,6 @@ final class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $isLocalAuthEnabled = app(IsLocalAuthEnabled::class);
-        $setting = app(Setting::class);
         $appMetadata = app(AppMetadata::class);
 
         return [
@@ -59,8 +57,6 @@ final class HandleInertiaRequests extends Middleware
                 'settings' => fn(): array => [
                     'local_auth_enabled' => $isLocalAuthEnabled->handle(),
                     'oauth_enabled' => app(GetAvailableOAuthProviders::class)->handle() !== [],
-                    'registration' => $setting->registration,
-                    'auto_update_check' => $setting->auto_update_check,
                 ],
                 'metadata' => fn(): array => [
                     'app_version' => $appMetadata->appVersion(),

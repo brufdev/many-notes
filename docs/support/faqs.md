@@ -18,7 +18,7 @@ docker compose logs -f app
 
 ## A user can't log in
 
-Admins can help from **Users** in the user menu. Open the menu next to the user:
+Admins can help from **Admin** in the user menu, on the **Users** tab. Open the menu next to the user:
 
 - **Link account** creates a one-time link that adds a provider to the account. It is valid for 15 minutes, 1 hour, or 24 hours. The user opens it, logs in with the provider, and confirms.
 - **Password reset link** creates a one-time link to set a new password, valid for 60 minutes. The user must be logged out, and types their email on the page. It needs local authentication, but no email service.
