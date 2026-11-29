@@ -16,6 +16,27 @@ To watch for new errors while you reproduce a problem, add `-f`:
 docker compose logs -f app
 ```
 
+## A user can't log in
+
+Admins can help from **Users** in the user menu. Open the menu next to the user:
+
+- **Link account** creates a one-time link that adds a provider to the account. It is valid for 15 minutes, 1 hour, or 24 hours. The user opens it, logs in with the provider, and confirms.
+- **Password reset link** creates a one-time link to set a new password, valid for 60 minutes. The user must be logged out, and types their email on the page. It needs local authentication, but no email service.
+- **Edit email** changes the email of the account. If you don't know the right one, use a placeholder email, for example to free an email that someone else entered.
+
+### The super admin can't log in
+
+Other admins can't change the super admin's account. Run one of these commands instead:
+
+```shell
+# link a provider, using the name in its callback URL, such as oidc or github
+docker compose exec -u www-data app php artisan users:create-super-admin-link oidc
+# set a new password
+docker compose exec -u www-data app php artisan users:create-super-admin-password-link
+# change the email
+docker compose exec -u www-data app php artisan users:update-super-admin-email name@example.com
+```
+
 ## The page loads without styles behind a reverse proxy
 
 Many Notes builds the address of its styles and scripts from the address you used to open it. Behind a reverse proxy serving HTTPS, the proxy must tell Many Notes that the original request used HTTPS. Otherwise, the styles are requested over HTTP and the browser blocks them.

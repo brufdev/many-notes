@@ -1,6 +1,6 @@
 # OAuth
 
-OpenID Connect works with most providers and is the best place to start. Other providers are listed at the end.
+OpenID Connect works with most providers and is the best place to start. Other providers are listed after it. To learn how logins become accounts, read [accounts](#accounts).
 
 If you have trouble setting up a provider, see [how to debug the application](../support/faqs.md#how-to-debug-the-application) to find the error.
 
@@ -155,3 +155,19 @@ environment:
   - ZITADEL_ORGANIZATION_ID=ORGANIZATION_ID # change id (optional configuration)
   - ZITADEL_PROJECT_ID=PROJECT_ID # change id (optional configuration)
 ```
+
+## Accounts
+
+The first time someone logs in with a provider, Many Notes asks them to confirm, and then creates an account. This needs registration to be enabled in **Settings**, and the provider must send an email address.
+
+If an account already uses that email, nothing is linked automatically. The user logs in to that account and adds the provider from **Linked accounts** in the user menu. With local authentication disabled, they can log in with a provider that is already linked, or ask an admin for a link.
+
+### Linked accounts
+
+Users add and remove providers from **Linked accounts** in the user menu. A provider account can only be linked to one user. Logging in with a provider never changes the name or email in Many Notes.
+
+The last linked account can only be removed when the user can log in with a password instead. This means local authentication is enabled, and they have logged in with their password or set a new one.
+
+### Switching providers
+
+Configure the new provider and link it before you remove the old one. Users whose only provider was removed can't log in with it anymore, and may need [help from an admin](../support/faqs.md#a-user-cant-log-in).

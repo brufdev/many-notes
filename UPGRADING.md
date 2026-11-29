@@ -12,6 +12,20 @@ With bind mounts, the `Dockerfile` is no longer needed. Update your `compose.yam
 
 Styles and scripts now load from the address you use to open Many Notes, not always from `APP_URL`. If pages load without styles behind a reverse proxy, read the [FAQs](./docs/support/faqs.md#the-page-loads-without-styles-behind-a-reverse-proxy).
 
+### Accounts and logging in
+
+Logging in with a provider no longer links it to an existing account with the same email. Accounts that are already linked keep working. Read [accounts](./docs/customization/oauth.md#accounts) for the new rules.
+
+Earlier versions did link by email, so ask your users to check **Linked accounts** in the user menu and remove anything they don't recognize.
+
+Before removing their last linked account, users must log in with their password once.
+
+Accounts created through a provider before this version have a password that nobody knows. Users who need one can use **Forgot password** if email is configured, or ask an admin for a [password reset link](./docs/support/faqs.md#a-user-cant-log-in).
+
+Emails saved by earlier provider logins may contain capitals, which blocks logging in with a password. Users can fix this in **Profile**, and admins from **Users**.
+
+When local authentication is disabled, logging in with a password, registering, and resetting a password are now blocked. Logging in with a provider also no longer copies its name and email to the account.
+
 ## Upgrading from any version below 0.11
 
 Enabling or disabling registration has been moved from the compose.yaml file to the admin settings on the frontend. If registration was previously disabled, you will need to disable it again after the update.
