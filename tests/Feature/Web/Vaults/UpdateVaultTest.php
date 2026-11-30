@@ -55,23 +55,16 @@ it('keeps files without a node when renaming a vault', function (): void {
 });
 
 it('forbids users without permission from updating a vault', function (): void {
-    [$user1, $user2] = User::factory(2)->create();
+    [$owner, $user] = User::factory(2)->create();
+    app(CreateVault::class)->handle($owner, ['name' => 'Work']);
+    $vault = app(CreateVault::class)->handle($owner, ['name' => 'Notes']);
+    $this->actingAs($user);
 
-    $vault = Vault::factory()->for($user1)->create();
+    $response = $this->patch(route('vaults.update', ['vault' => $vault->id]), ['name' => 'Work']);
 
-    $payload = [
-        'name' => fake()->words(3, true),
-    ];
-
-    $response = $this
-        ->actingAs($user2)
-        ->patch(
-            route('vaults.update', ['vault' => $vault->id]),
-            $payload,
-        );
-
-    $response
-        ->assertForbidden();
+    $response->assertForbidden();
+    $response->assertSessionHasNoErrors();
+    expect($vault->refresh()->name)->toBe('Notes');
 });
 
 it('does not allow to set a folder from a different vault as template node', function (): void {

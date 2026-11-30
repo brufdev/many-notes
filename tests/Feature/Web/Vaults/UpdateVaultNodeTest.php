@@ -37,6 +37,22 @@ it('updates a node', function (): void {
     expect(Storage::disk('local')->path($path))->toBeDirectory();
 });
 
+it('updates a node as a collaborator', function (): void {
+    [$owner, $collaborator] = User::factory()->count(2)->create();
+    $vault = app(CreateVault::class)->handle($owner, ['name' => 'Notes']);
+    $vault->collaborators()->attach($collaborator, ['accepted' => 1]);
+    $note = app(CreateVaultNode::class)->handle($vault, ['is_file' => true, 'name' => 'Plan', 'extension' => 'md']);
+    $this->actingAs($collaborator);
+
+    $response = $this->patch(
+        route('vaults.nodes.update', ['vault' => $vault->id, 'node' => $note->id]),
+        ['name' => 'Renamed'],
+    );
+
+    $response->assertOk();
+    expect($note->refresh()->name)->toBe('Renamed');
+});
+
 it('updates note links when updating a node', function (): void {
     $createVaultNode = app(CreateVaultNode::class);
 
@@ -254,24 +270,20 @@ it('does not update the content of an unsupported file', function (): void {
 });
 
 it('does not update a node without permissions', function (): void {
-    [$user1, $user2] = User::factory()->count(2)->create();
-    $vault = app(CreateVault::class)->handle($user2, ['name' => fake()->words(3, true)]);
-    $node = app(CreateVaultNode::class)->handle($vault, [
-        'is_file' => false,
-        'name' => fake()->words(3, true),
-    ]);
+    [$owner, $user] = User::factory()->count(2)->create();
+    $vault = app(CreateVault::class)->handle($owner, ['name' => 'Notes']);
+    app(CreateVaultNode::class)->handle($vault, ['is_file' => true, 'name' => 'Secret', 'extension' => 'md']);
+    $node = app(CreateVaultNode::class)->handle($vault, ['is_file' => true, 'name' => 'Plan', 'extension' => 'md']);
+    $this->actingAs($user);
 
-    $response = $this->actingAs($user1)
-        ->patch(
-            route('vaults.nodes.update', [
-                'vault' => $vault->id,
-                'node' => $node->id,
-            ]),
-            ['name' => fake()->words(3, true)],
-        );
+    $response = $this->patch(
+        route('vaults.nodes.update', ['vault' => $vault->id, 'node' => $node->id]),
+        ['name' => 'Secret'],
+    );
 
     $response->assertForbidden();
-    expect($vault->nodes()->first()->name)->toBe($node->name);
+    $response->assertSessionHasNoErrors();
+    expect($node->refresh()->name)->toBe('Plan');
 });
 
 it('does not update a node from a different vault', function (): void {

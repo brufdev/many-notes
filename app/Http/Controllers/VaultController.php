@@ -106,11 +106,8 @@ final readonly class VaultController
     public function update(
         UpdateVaultRequest $request,
         Vault $vault,
-        #[CurrentUser] User $currentUser,
         UpdateVault $updateVault,
     ): JsonResponse {
-        abort_unless($currentUser->can('update', $vault), 403);
-
         /** @var array{name?: string, templates_node_id?: int} $data */
         $data = $request->validated();
 

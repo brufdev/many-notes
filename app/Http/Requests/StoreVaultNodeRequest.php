@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use App\Models\Vault;
 use App\Rules\FilesystemSafeName;
 use App\Rules\VaultSafeName;
@@ -14,6 +15,17 @@ use Override;
 
 final class StoreVaultNodeRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        /** @var User $user */
+        $user = $this->user();
+
+        /** @var Vault $vault */
+        $vault = $this->route('vault');
+
+        return $user->can('update', $vault);
+    }
+
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {

@@ -50,6 +50,21 @@ it('creates a file', function (): void {
     expect(Storage::disk('local')->path($path))->toBeFile();
 });
 
+it('creates a node as a collaborator', function (): void {
+    [$owner, $collaborator] = User::factory()->count(2)->create();
+    $vault = app(CreateVault::class)->handle($owner, ['name' => 'Notes']);
+    $vault->collaborators()->attach($collaborator, ['accepted' => 1]);
+    $this->actingAs($collaborator);
+
+    $response = $this->post(
+        route('vaults.nodes.store', ['vault' => $vault->id]),
+        ['name' => 'Plan', 'is_file' => true],
+    );
+
+    $response->assertOk();
+    expect($vault->nodes()->sole()->name)->toBe('Plan');
+});
+
 it('returns the suffixed name when creating a file that collides with an existing one', function (): void {
     $user = User::factory()->create();
     $vault = app(CreateVault::class)->handle($user, ['name' => fake()->words(3, true)]);
@@ -159,20 +174,17 @@ it('creates a node whose name has Unicode format characters', function (bool $is
 ]);
 
 it('does not create a file without permissions', function (): void {
-    $user1 = User::factory()->hasVaults(1)->create();
-    $vault = app(CreateVault::class)->handle($user1, ['name' => fake()->words(3, true)]);
-    $user2 = User::factory()->create();
+    [$owner, $user] = User::factory()->count(2)->create();
+    $vault = app(CreateVault::class)->handle($owner, ['name' => 'Notes']);
+    $this->actingAs($user);
 
-    $response = $this->actingAs($user2)
-        ->post(
-            route('vaults.nodes.store', ['vault' => $vault->id]),
-            [
-                'name' => fake()->words(3, true),
-                'is_file' => true,
-            ],
-        );
+    $response = $this->post(
+        route('vaults.nodes.store', ['vault' => $vault->id]),
+        ['parent_id' => 999, 'name' => 'Plan', 'is_file' => true],
+    );
 
     $response->assertForbidden();
+    $response->assertSessionHasNoErrors();
     expect($vault->nodes()->count())->toBe(0);
 });
 

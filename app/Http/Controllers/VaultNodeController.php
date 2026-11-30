@@ -22,11 +22,8 @@ final readonly class VaultNodeController
     public function store(
         StoreVaultNodeRequest $request,
         Vault $vault,
-        #[CurrentUser] User $user,
         CreateVaultNode $createVaultNode,
     ): JsonResponse {
-        abort_unless($user->can('update', $vault), 403);
-
         /**
          * @var array{
          *   parent_id?: int|null,
@@ -48,11 +45,8 @@ final readonly class VaultNodeController
         UpdateVaultNodeRequest $request,
         Vault $vault,
         VaultNode $node,
-        #[CurrentUser] User $user,
         UpdateVaultNode $updateVaultNode,
     ): JsonResponse {
-        abort_unless($user->can('update', $vault), 403);
-
         /** @var array{name?: string, content?: string} $data */
         $data = $request->validated();
 
