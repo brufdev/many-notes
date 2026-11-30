@@ -19,27 +19,18 @@ final readonly class GetLinksFromContent
             \)                                 # Match closing parenthesis ")"
             /xi
         REGEX;
-        preg_match_all($pattern, $content, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
 
         $codeRanges = app(GetCodeRangesFromContent::class)->handle($content);
+        $masked = app(ReplaceRangesWithSpaces::class)->handle($content, $codeRanges);
+
+        preg_match_all($pattern, $masked, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+
         $links = [];
 
         foreach ($matches as $match) {
-            $position = $match[0][1];
-
-            // Skip links inside code
-            $isInCode = array_any(
-                $codeRanges,
-                fn(array $range): bool => $position >= $range['start'] && $position < $range['end'],
-            );
-
-            if ($isInCode) {
-                continue;
-            }
-
             $links[] = [
-                'position' => $position,
-                'path' => $match[1][0],
+                'position' => $match[0][1],
+                'path' => mb_substr($content, $match[1][1], mb_strlen($match[1][0], '8bit'), '8bit'),
                 'path_position' => $match[1][1],
             ];
         }

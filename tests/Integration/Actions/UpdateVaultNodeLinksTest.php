@@ -167,13 +167,17 @@ it('does not update links inside code', function (): void {
         'is_file' => true,
         'name' => 'source',
         'extension' => 'md',
-        'content' => "`[code](target.md)` [target](target.md)\n\n```\n[code](target.md)\n```",
+        'content' => "`[code](target.md)` [target](target.md)\n\n```\n[code](target.md)\n```\n\n"
+            . 'Use `arr[0]` [target](target.md)',
     ]);
 
     app(UpdateVaultNode::class)->handle($target, ['name' => 'renamed']);
 
     expect($source->fresh()->content)
-        ->toBe("`[code](target.md)` [target](/renamed.md)\n\n```\n[code](target.md)\n```");
+        ->toBe(
+            "`[code](target.md)` [target](/renamed.md)\n\n```\n[code](target.md)\n```\n\n"
+            . 'Use `arr[0]` [target](/renamed.md)',
+        );
 });
 
 it('keeps a dollar sign of the new name in backlinks', function (): void {

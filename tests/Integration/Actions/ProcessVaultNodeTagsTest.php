@@ -21,6 +21,7 @@ it('does not tag from code', function (string $content): void {
     'inline code' => 'See `a #tag` here.',
     'accents in inline code' => 'See `ñññññ #t` here.',
     'fence with parentheses' => "```\nf(x): #tag\n```",
+    'a fence in a list item' => "- ```\n  #tag\n  ```",
 ]);
 
 it('tags a note after code', function (string $content): void {
@@ -37,4 +38,6 @@ it('tags a note after code', function (string $content): void {
 })->with([
     'inline code' => 'Café `code` #tag',
     'a fence' => "```\ncode\n```\n#tag",
+    'a backtick before a blank line with Windows line endings' => "`open\r\n\r\n#tag `",
+    'a fence in a list item' => "- ```bash\n  echo hi\n  ```\n\n#tag",
 ]);

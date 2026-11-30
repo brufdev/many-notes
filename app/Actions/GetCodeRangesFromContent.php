@@ -10,19 +10,12 @@ final readonly class GetCodeRangesFromContent
     public function handle(string $content): array
     {
         $ranges = $this->fencedBlocks($content);
-
-        // Blank out fenced blocks before finding inline code
-        $masked = $content;
-
-        foreach ($ranges as $range) {
-            $length = $range['end'] - $range['start'];
-            $masked = substr_replace($masked, str_repeat(' ', $length), $range['start'], $length);
-        }
+        $masked = app(ReplaceRangesWithSpaces::class)->handle($content, $ranges);
 
         $pattern = <<<'REGEX'
             /
             (?<!`)(`+)(?!`)            # Match an opening run of backticks
-            (?:(?!\n[ \t]*\n).)+?      # Match the code, never across a blank line
+            (?:(?!\n[ \t\r]*\n).)+?    # Match the code, never across a blank line
             (?<!`)\1(?!`)              # Match a closing run of the same length
             /sx
         REGEX;
@@ -46,8 +39,11 @@ final readonly class GetCodeRangesFromContent
 
         foreach ($lines[0] as [$line, $lineStart]) {
             if ($fence === null) {
-                // Match an opening fence, unless a backtick fence has more backticks on its line
-                if (preg_match('/^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/', $line, $match) === 1) {
+                // Match an opening fence after any list or quote markers,
+                // unless a backtick fence has more backticks on its line
+                $openingFence = '/^(?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+|[ \t]*>)*[ \t]*(`{3,}(?=[^`]*$)|~{3,})/';
+
+                if (preg_match($openingFence, $line, $match) === 1) {
                     $fence = $match[1];
                     $start = $lineStart;
                 }
@@ -56,7 +52,7 @@ final readonly class GetCodeRangesFromContent
             }
 
             // Match a closing fence of the same character, at least as long
-            $closingFence = sprintf('/^ {0,3}%s{%d,}[ \t]*\r?$/', $fence[0], mb_strlen($fence, '8bit'));
+            $closingFence = sprintf('/^(?:[ \t]*>)*[ \t]*%s{%d,}[ \t]*\r?$/', $fence[0], mb_strlen($fence, '8bit'));
 
             if (preg_match($closingFence, $line) === 1) {
                 $ranges[] = ['start' => $start, 'end' => $lineStart + mb_strlen($line, '8bit')];

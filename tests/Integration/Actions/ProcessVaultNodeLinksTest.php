@@ -103,6 +103,9 @@ it('does not link from code', function (string $content): void {
     'a shorter fence inside a longer one' => "````\n```\n[target](target.md)\n````",
     'unclosed fence' => "Intro\n\n```\n[target](target.md)",
     'fence with parentheses' => "```\nf(x): [target](target.md)\n```",
+    'a fence in a list item' => "- ```\n  [target](target.md)\n  ```",
+    'a tilde fence in a nested list item' => "- a\n    1. ~~~\n       [target](target.md)\n       ~~~",
+    'a tilde fence in a quote' => "> ~~~\n> [target](target.md)\n> ~~~",
 ]);
 
 it('links to a note after code', function (string $content): void {
@@ -126,6 +129,9 @@ it('links to a note after code', function (string $content): void {
     'a single backtick' => 'It`s [target](target.md)',
     'a backtick before a blank line' => "`open\n\n[target](target.md) `",
     'triple backticks on one line' => '```code``` [target](target.md)',
+    'a backtick before a blank line with Windows line endings' => "`open\r\n\r\n[target](target.md) `",
+    'a fence in a list item' => "- ```bash\n  echo hi\n  ```\n\n[target](target.md)",
+    'inline code with a bracket' => 'Use `arr[0]` [target](target.md)',
 ]);
 
 it('does not link to a node of another vault', function (): void {
