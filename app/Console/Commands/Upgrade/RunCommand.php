@@ -37,6 +37,7 @@ final class RunCommand extends Command
             'upgrade:process-links',
             'upgrade:reimport-data-into-typesense',
             'upgrade:sync-database-notes',
+            'upgrade:sync-database-notes',
         ];
 
         $this->executeCommands($commands);

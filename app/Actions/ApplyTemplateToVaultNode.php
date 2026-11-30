@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
-use App\Events\VaultNodeUpdatedEvent;
 use App\Models\VaultNode;
 
 final readonly class ApplyTemplateToVaultNode
@@ -23,8 +22,6 @@ final readonly class ApplyTemplateToVaultNode
             ? str_replace('{{content}}', (string) $node->content, $content)
             : $content . PHP_EOL . $node->content;
 
-        $node->update(['content' => $content]);
-
-        broadcast(new VaultNodeUpdatedEvent($node));
+        app(UpdateVaultNode::class)->handle($node, ['content' => $content], broadcastToCurrentUser: true);
     }
 }
