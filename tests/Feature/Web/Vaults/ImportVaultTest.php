@@ -290,6 +290,43 @@ it('keeps hidden zip entries on disk and unsupported ones as hidden nodes', func
     }
 });
 
+it('imports zip entries as notes by their text', function (): void {
+    $user = User::factory()->create();
+    $notes = [
+        'Empty.md' => '',
+        'Data.md' => '{"a":1}',
+        'Script.md' => "#!/bin/sh\necho",
+    ];
+    $unsupportedNotes = [
+        'Binary.md' => "\xFF\xFEplan",
+        'Wide.md' => "p\0l\0a\0n\0",
+    ];
+    $file = createZipUpload([...$notes, ...$unsupportedNotes]);
+
+    $this->actingAs($user)
+        ->post(route('vaults.import'), ['file' => $file])
+        ->assertOk();
+
+    $vault = $user->vaults()->firstOrFail();
+    expect(importedVaultFiles($user))->toBe([
+        'note:Data.md',
+        'note:Empty.md',
+        'note:Script.md',
+        'other:Binary.md',
+        'other:Wide.md',
+    ]);
+    expect($vault->nodes()->pluck('content', 'name')->all())->toBe([
+        'Empty' => '',
+        'Data' => '{"a":1}',
+        'Script' => "#!/bin/sh\necho",
+    ]);
+    $vaultPath = app(GetPathFromVault::class)->handle($vault);
+
+    foreach ([...$notes, ...$unsupportedNotes] as $path => $content) {
+        expect(Storage::disk('local')->get($vaultPath . $path))->toBe($content);
+    }
+});
+
 it('lower-cases the extensions of zip entries', function (): void {
     $user = User::factory()->create();
     $file = createZipUpload([

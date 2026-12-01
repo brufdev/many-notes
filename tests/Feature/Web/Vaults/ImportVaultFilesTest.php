@@ -223,23 +223,36 @@ it('saves unsupported files as hidden nodes', function (string $fileName, string
     'text file' => ['todo.txt', 'todo'],
 ]);
 
-it('saves files whose content does not match their extension as hidden nodes', function (): void {
+it('decides the type of imported files by their content', function (
+    string $fileName,
+    string $content,
+    string $type,
+    ?string $databaseContent,
+): void {
     $user = User::factory()->create();
-    $vault = app(CreateVault::class)->handle($user, ['name' => fake()->words(3, true)]);
-    Storage::disk('local')->put('public/photo.png', '<html></html>');
-    $uploadFile = new UploadedFile(Storage::disk('local')->path('public/photo.png'), 'photo.png', null, null, true);
+    $vault = app(CreateVault::class)->handle($user, ['name' => 'Notes']);
+    Storage::disk('local')->put("public/{$fileName}", $content);
+    $uploadFile = new UploadedFile(Storage::disk('local')->path("public/{$fileName}"), $fileName, null, null, true);
 
     $this->actingAs($user)
         ->post(route('vaults.nodes.import', ['vault' => $vault->id]), [
             'parent_id' => null,
             'files' => [$uploadFile],
         ])
-        ->assertJsonPath('files.0.type', 'other');
+        ->assertJsonPath('files.0.type', $type);
 
-    expect($vault->nodes()->count())->toBe(0);
-    $path = app(GetPathFromVault::class)->handle($vault) . 'photo.png';
-    expect(Storage::disk('local')->get($path))->toBe('<html></html>');
-});
+    $node = $vault->nodes()->withoutGlobalScope(SupportedVaultNodeScope::class)->sole();
+    expect($node->content)->toBe($databaseContent);
+    $path = app(GetPathFromVault::class)->handle($vault) . $fileName;
+    expect(Storage::disk('local')->get($path))->toBe($content);
+})->with([
+    'empty note' => ['Plan.md', '', 'note', ''],
+    'note with only JSON' => ['Plan.md', '{"a":1}', 'note', '{"a":1}'],
+    'note starting with a shebang' => ['Plan.md', "#!/bin/sh\necho", 'note', "#!/bin/sh\necho"],
+    'note that is not UTF-8' => ['Plan.md', "\xFF\xFEplan", 'other', null],
+    'note with null bytes' => ['Plan.md', "p\0l\0a\0n\0", 'other', null],
+    'content that does not match the extension' => ['photo.png', '<html></html>', 'other', null],
+]);
 
 it('suffixes unsupported files when the name is taken', function (): void {
     $user = User::factory()->create();

@@ -19,25 +19,21 @@ final readonly class ProcessImportedFile
         string $filePath,
         string $mimeType,
     ): VaultNode {
-        $createVaultNode = app(CreateVaultNode::class);
-
         $pathInfo = pathinfo($fileName);
+        $extension = isset($pathInfo['extension']) ? mb_strtolower($pathInfo['extension']) : null;
+        $content = in_array($extension, Note::extensions(), true) ? (string) file_get_contents($filePath) : null;
         $attributes = [
             'parent_id' => $parent?->id,
             'is_file' => true,
             'name' => $pathInfo['filename'],
-            'extension' => isset($pathInfo['extension']) ? mb_strtolower($pathInfo['extension']) : null,
-            'content' => null,
-            'is_supported' => app(IsSupportedFile::class)->handle($fileName, $mimeType),
+            'extension' => $extension,
+            'content' => $content,
+            'is_supported' => app(IsSupportedFile::class)->handle($fileName, $mimeType, $content),
         ];
 
-        if ($attributes['is_supported'] && in_array($attributes['extension'], Note::extensions())) {
-            $attributes['content'] = (string) file_get_contents($filePath);
-        }
+        $node = app(CreateVaultNode::class)->handle($vault, $attributes);
 
-        $node = $createVaultNode->handle($vault, $attributes);
-
-        if ($attributes['content'] === null) {
+        if ($content === null) {
             $relativePath = app(GetPathFromVaultNode::class)->handle($node);
             $pathInfo = pathinfo($relativePath);
             $savePath = $pathInfo['dirname'] ?? '';

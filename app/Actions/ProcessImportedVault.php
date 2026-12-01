@@ -83,6 +83,7 @@ final readonly class ProcessImportedVault
             $attributes['is_supported'] = $isSupportedFile->handle(
                 $entryFileName,
                 $finfo->buffer($attributes['content']) ?: '',
+                $attributes['content'],
             );
 
             $createVaultNode->handle($vault, $attributes, false, false);
