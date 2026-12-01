@@ -136,7 +136,7 @@ export function useEditor(options: SetupEditorOptions) {
             editable: options.isEditMode.value,
             editorProps: {
                 attributes: {
-                    class: 'h-full !max-w-none flow-root focus:outline-none prose dark:prose-invert',
+                    class: 'flex-grow !max-w-none flow-root focus:outline-none prose dark:prose-invert',
                 },
             },
             onCreate() {

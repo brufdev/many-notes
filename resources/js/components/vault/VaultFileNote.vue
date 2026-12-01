@@ -100,17 +100,17 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="flex h-full w-full flex-col">
+    <div class="flex min-h-full w-full flex-col self-start">
         <div
             ref="noteEditorRef"
-            class="h-full px-4"
-            :class="isEditingMarkdown ? 'hidden' : ''"
+            class="flex-grow px-4"
+            :class="isEditingMarkdown ? 'hidden' : 'flex flex-col'"
             :spellcheck="isSpellcheckEnabled"
         ></div>
 
         <div
             ref="noteMarkdownRef"
-            class="h-full px-4 break-words whitespace-break-spaces focus:outline-none"
+            class="flex-grow px-4 break-words whitespace-break-spaces focus:outline-none"
             :class="isEditingMarkdown ? '' : 'hidden'"
             :contenteditable="isEditMode ? 'plaintext-only' : 'false'"
             :spellcheck="isSpellcheckEnabled"
