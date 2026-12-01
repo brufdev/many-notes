@@ -10,6 +10,7 @@ use App\ViewModels\VaultCollaborationInvitationReceivedViewModel;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Notification;
 
+/** @property-read string $id */
 final class VaultCollaborationInvitationReceived extends Notification
 {
     public function __construct(

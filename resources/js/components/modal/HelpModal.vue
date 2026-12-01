@@ -74,10 +74,10 @@ import AccordionItem from '@/components/accordion/AccordionItem.vue';
                     </p>
                     <p>
                         Notes created in this special folder will automatically be seen as
-                        templates. You can add placeholders like <span v-pre>{{ date }}</span
-                        >, <span v-pre>{{ time }}</span> and <span v-pre>{{ content }}</span> in
-                        these notes, and they will be replaced with the correct information when you
-                        use the template.
+                        templates. You can add placeholders like <span v-pre>{{ date }}</span>,
+                        <span v-pre>{{ time }}</span> and <span v-pre>{{ content }}</span> in these
+                        notes, and they will be replaced with the correct information when you use
+                        the template.
                     </p>
                     <p>
                         To use a template in your notes, simply choose the Template option from the

@@ -9,6 +9,7 @@ use App\ViewModels\VaultCollaborationDeclinedViewModel;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Notification;
 
+/** @property-read string $id */
 final class VaultCollaborationDeclined extends Notification
 {
     public function __construct(
