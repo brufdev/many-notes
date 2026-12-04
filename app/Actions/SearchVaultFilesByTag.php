@@ -15,7 +15,7 @@ final readonly class SearchVaultFilesByTag
     public function handle(Vault $vault, string $tag): Collection
     {
         return $vault->nodes()
-            ->select('id', 'name', 'extension', 'updated_at')
+            ->select('id', 'is_file', 'name', 'extension', 'is_supported', 'updated_at')
             ->where('is_file', true)
             ->whereHas('tags', fn(Builder $query): Builder => $query->where('name', $tag))
             ->orderByDesc('updated_at')
