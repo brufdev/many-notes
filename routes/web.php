@@ -34,6 +34,7 @@ use App\Http\Controllers\VaultNodeDownloadController;
 use App\Http\Controllers\VaultNodeImportController;
 use App\Http\Controllers\VaultNodeMoveController;
 use App\Http\Controllers\VaultSearchController;
+use App\Http\Middleware\EnsureDemoIsDisabled;
 use App\Http\Middleware\EnsureEmailIsConfigured;
 use App\Http\Middleware\EnsureLocalAuthIsEnabled;
 use App\Http\Middleware\EnsureRegistrationIsEnabled;
@@ -90,8 +91,10 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('notifications/{notification}', [NotificationController::class, 'destroy'])
         ->name('notifications.destroy');
 
-    Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::patch('password', [PasswordController::class, 'update'])->name('password.update');
+    Route::middleware([EnsureDemoIsDisabled::class])->group(function (): void {
+        Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::patch('password', [PasswordController::class, 'update'])->name('password.update');
+    });
 
     Route::prefix('linked-accounts')->name('linked.accounts.')->group(function (): void {
         Route::get('', [LinkedAccountController::class, 'index'])->name('index');

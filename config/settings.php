@@ -31,4 +31,17 @@ return [
         'max_unzipped_size' => env('SETTINGS_IMPORT_MAX_UNZIPPED_SIZE', '1G'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Demo
+    |--------------------------------------------------------------------------
+    |
+    | This option defines if the instance is a public demo.
+    |
+    */
+
+    'demo' => [
+        'enabled' => env('SETTINGS_DEMO_ENABLED', false),
+    ],
+
 ];

@@ -33,6 +33,7 @@ pest()->extend(TestCase::class)
         Storage::fake('local');
         $this->freezeTime();
         config()->set('settings.local_auth.enabled', true);
+        config()->set('settings.demo.enabled', false);
     })
     ->in('Feature', 'Integration');
 
