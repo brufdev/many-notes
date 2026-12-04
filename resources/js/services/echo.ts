@@ -12,5 +12,5 @@ configureEcho({
     wssPort: port,
     wsPath: '/ws',
     forceTLS: isSecure,
-    enabledTransports: ['ws', 'wss'],
+    enabledTransports: ['ws'],
 });
