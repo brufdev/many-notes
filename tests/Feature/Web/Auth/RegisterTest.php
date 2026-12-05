@@ -36,7 +36,9 @@ it('sends the first account to the admin settings', function (): void {
     ]);
 
     $this->assertAuthenticated();
-    expect(User::query()->where('email', $email)->sole()->role)->toBe(UserRole::SUPER_ADMIN);
+    $user = User::query()->where('email', $email)->sole();
+    expect($user->role)->toBe(UserRole::SUPER_ADMIN);
+    expect($user->vaults()->sole()->name)->toBe('Starter Vault');
     expect(app(Setting::class)->fresh()->registration)->toBeFalse();
     $response->assertInertiaFlash('review_settings', true);
     $response->assertRedirect(route('admin.settings.edit'));
