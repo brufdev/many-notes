@@ -9,14 +9,17 @@ use App\Services\FilesystemManager;
 use Carbon\CarbonImmutable;
 use Exception;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rule;
@@ -53,6 +56,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->configureResources();
         $this->configureValidation();
         $this->configureNotifications();
+        $this->configureRateLimiting();
         $this->configureVite();
         $this->configureSocialite();
         $this->configureInertiaExceptions();
@@ -115,6 +119,15 @@ final class AppServiceProvider extends ServiceProvider
         Email::defaults(fn(): Email => Rule::email()
             ->withNativeValidation()
             ->rules(['string', 'max:255', 'lowercase']));
+    }
+
+    /** Configure the application's rate limiters. */
+    private function configureRateLimiting(): void
+    {
+        RateLimiter::for('demo', fn(Request $request): array => [
+            Limit::perMinute(10)->by('minute:' . $request->ip()),
+            Limit::perHour(60)->by('hour:' . $request->ip()),
+        ]);
     }
 
     /** Configure the application's notifications. */

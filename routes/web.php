@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\OAuthLinkTokenController;
 use App\Http\Controllers\Admin\PasswordResetTokenController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Auth\DemoRegistrationController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OAuthController;
@@ -35,6 +36,7 @@ use App\Http\Controllers\VaultNodeImportController;
 use App\Http\Controllers\VaultNodeMoveController;
 use App\Http\Controllers\VaultSearchController;
 use App\Http\Middleware\EnsureDemoIsDisabled;
+use App\Http\Middleware\EnsureDemoIsEnabled;
 use App\Http\Middleware\EnsureEmailIsConfigured;
 use App\Http\Middleware\EnsureLocalAuthIsEnabled;
 use App\Http\Middleware\EnsureRegistrationIsEnabled;
@@ -171,6 +173,10 @@ Route::middleware(['guest', 'throttle'])->group(function (): void {
     Route::get('oauth/{provider}', [OAuthController::class, 'create'])->name('oauth');
 });
 
-Route::get('oauth/{provider}/callback', [OAuthController::class, 'store'])
-    ->middleware('throttle')
-    ->name('oauth.store');
+Route::middleware('throttle')->group(function (): void {
+    Route::get('oauth/{provider}/callback', [OAuthController::class, 'store'])->name('oauth.store');
+});
+
+Route::middleware(['guest', EnsureDemoIsEnabled::class, 'throttle:demo'])->group(function (): void {
+    Route::post('demo/registration', [DemoRegistrationController::class, 'store'])->name('demo.registration.store');
+});
