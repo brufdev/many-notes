@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 final readonly class CreateUser
 {
     /** @param array<string, string> $attributes */
-    public function handle(array $attributes): User
+    public function handle(array $attributes, bool $createStarterVault = true): User
     {
         $isFirstUser = User::query()->count() === 0;
 
@@ -26,7 +26,9 @@ final readonly class CreateUser
             app(Setting::class)->update(['registration' => false]);
         }
 
-        DB::afterCommit(fn() => app(ProcessDiskVault::class)->handle($user, base_path('assets/Starter Vault')));
+        if ($createStarterVault) {
+            DB::afterCommit(fn() => app(ProcessDiskVault::class)->handle($user, base_path('assets/Starter Vault')));
+        }
 
         return $user;
     }

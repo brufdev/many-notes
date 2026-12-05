@@ -16,6 +16,7 @@ USER root
 ENV GLOG_minloglevel=1
 COPY --from=typesense-stripped --chmod=755 /opt/typesense-server /opt/typesense-server
 COPY --chmod=755 ./docker/nginx/reverb.conf /etc/nginx/server-opts.d/reverb.conf
+COPY --chmod=755 ./docker/s6-overlay/demo-setup/ /etc/s6-overlay/s6-rc.d/demo-setup
 COPY --chmod=755 ./docker/s6-overlay/queue/ /etc/s6-overlay/s6-rc.d/queue
 COPY --chmod=755 ./docker/s6-overlay/reverb/ /etc/s6-overlay/s6-rc.d/reverb
 COPY --chmod=755 ./docker/s6-overlay/typesense/ /etc/s6-overlay/s6-rc.d/typesense

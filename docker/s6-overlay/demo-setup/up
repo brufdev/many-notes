@@ -1,0 +1,2 @@
+with-contenv
+php /var/www/html/artisan demo:create-super-admin --if-enabled
