@@ -105,3 +105,55 @@ it('does not allow to invite users that are already invited', function (): void 
         'email' => 'User is already invited',
     ]);
 });
+
+it('limits invites to 10 per minute per user', function (): void {
+    [$user1, $user2] = User::factory(2)->create();
+    $vault = $user1->vaults()->create([
+        'name' => fake()->words(3, true),
+    ]);
+    $otherVault = $user2->vaults()->create([
+        'name' => fake()->words(3, true),
+    ]);
+
+    $url = route('vaults.collaborations.store', ['vault' => $vault->id]);
+
+    $this->actingAs($user1);
+
+    for ($invite = 1; $invite <= 10; $invite++) {
+        $this->postJson($url, ['email' => 'unknown@example.com'])->assertUnprocessable();
+    }
+
+    $response = $this->postJson($url, ['email' => $user2->email]);
+
+    $response->assertTooManyRequests();
+    expect($vault->collaborators()->count())->toBe(0);
+    $this->actingAs($user2)
+        ->postJson(route('vaults.collaborations.store', ['vault' => $otherVault->id]), [
+            'email' => 'unknown@example.com',
+        ])
+        ->assertUnprocessable();
+});
+
+it('limits invites to 50 per hour per user', function (): void {
+    [$user1, $user2] = User::factory(2)->create();
+    $vault = $user1->vaults()->create([
+        'name' => fake()->words(3, true),
+    ]);
+
+    $url = route('vaults.collaborations.store', ['vault' => $vault->id]);
+
+    $this->actingAs($user1);
+
+    for ($minute = 1; $minute <= 5; $minute++) {
+        for ($invite = 1; $invite <= 10; $invite++) {
+            $this->postJson($url, ['email' => 'unknown@example.com'])->assertUnprocessable();
+        }
+
+        $this->travel(1)->minutes();
+    }
+
+    $response = $this->postJson($url, ['email' => $user2->email]);
+
+    $response->assertTooManyRequests();
+    expect($vault->collaborators()->count())->toBe(0);
+});

@@ -128,6 +128,10 @@ final class AppServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by('minute:' . $request->ip()),
             Limit::perHour(60)->by('hour:' . $request->ip()),
         ]);
+        RateLimiter::for('invites', fn(Request $request): array => [
+            Limit::perMinute(10)->by('minute:' . $request->user()?->id),
+            Limit::perHour(50)->by('hour:' . $request->user()?->id),
+        ]);
     }
 
     /** Configure the application's notifications. */
