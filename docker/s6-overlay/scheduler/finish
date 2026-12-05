@@ -1,0 +1,2 @@
+#!/command/execlineb -S1
+echo "Scheduler process exited with status $1"

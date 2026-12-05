@@ -80,6 +80,16 @@ final class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the model is a demo account.
+     */
+    public function demo(): static
+    {
+        return $this->state(fn(array $attributes): array => [
+            'email' => fake()->unique()->regexify('[a-z0-9]{8}') . '@demo.invalid',
+        ]);
+    }
+
+    /**
      * Indicate that the model is a super admin.
      */
     public function superAdmin(): static

@@ -34,6 +34,7 @@ pest()->extend(TestCase::class)
         $this->freezeTime();
         config()->set('settings.local_auth.enabled', true);
         config()->set('settings.demo.enabled', false);
+        config()->set('settings.demo.account_lifetime', 60);
     })
     ->in('Feature', 'Integration');
 

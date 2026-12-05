@@ -36,12 +36,14 @@ return [
     | Demo
     |--------------------------------------------------------------------------
     |
-    | This option defines if the instance is a public demo.
+    | This option defines if the instance is a public demo and how many
+    | minutes each demo account lives before it is deleted.
     |
     */
 
     'demo' => [
         'enabled' => env('SETTINGS_DEMO_ENABLED', false),
+        'account_lifetime' => (int) env('SETTINGS_DEMO_ACCOUNT_LIFETIME', 60),
     ],
 
 ];

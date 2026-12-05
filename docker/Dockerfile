@@ -19,6 +19,7 @@ COPY --chmod=755 ./docker/nginx/reverb.conf /etc/nginx/server-opts.d/reverb.conf
 COPY --chmod=755 ./docker/s6-overlay/demo-setup/ /etc/s6-overlay/s6-rc.d/demo-setup
 COPY --chmod=755 ./docker/s6-overlay/queue/ /etc/s6-overlay/s6-rc.d/queue
 COPY --chmod=755 ./docker/s6-overlay/reverb/ /etc/s6-overlay/s6-rc.d/reverb
+COPY --chmod=755 ./docker/s6-overlay/scheduler/ /etc/s6-overlay/s6-rc.d/scheduler
 COPY --chmod=755 ./docker/s6-overlay/typesense/ /etc/s6-overlay/s6-rc.d/typesense
 COPY --chmod=755 ./docker/s6-overlay/user/ /etc/s6-overlay/user-bundles.d/user/contents.d
 COPY --chmod=755 ./docker/entrypoint /etc/entrypoint.d
