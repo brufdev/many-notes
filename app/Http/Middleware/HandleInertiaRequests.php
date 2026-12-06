@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Actions\GetAvailableOAuthProviders;
+use App\Actions\GetDemoSettings;
 use App\Actions\IsLocalAuthEnabled;
 use App\Services\UploadLimit;
 use App\Support\AppMetadata;
@@ -57,6 +58,7 @@ final class HandleInertiaRequests extends Middleware
                 'settings' => fn(): array => [
                     'local_auth_enabled' => $isLocalAuthEnabled->handle(),
                     'oauth_enabled' => app(GetAvailableOAuthProviders::class)->handle() !== [],
+                    'demo' => app(GetDemoSettings::class)->handle($user),
                 ],
                 'metadata' => fn(): array => [
                     'app_version' => $appMetadata->appVersion(),

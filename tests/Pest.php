@@ -33,8 +33,11 @@ pest()->extend(TestCase::class)
         Storage::fake('local');
         $this->freezeTime();
         config()->set('settings.local_auth.enabled', true);
-        config()->set('settings.demo.enabled', false);
-        config()->set('settings.demo.account_lifetime', 60);
+        config()->set('settings.demo', [
+            'enabled' => false,
+            'account_lifetime' => 60,
+            'sponsor' => ['name' => null, 'url' => null, 'logo' => null],
+        ]);
     })
     ->in('Feature', 'Integration');
 

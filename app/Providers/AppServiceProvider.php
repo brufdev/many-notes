@@ -13,6 +13,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Cache;
@@ -124,9 +125,15 @@ final class AppServiceProvider extends ServiceProvider
     /** Configure the application's rate limiters. */
     private function configureRateLimiting(): void
     {
+        $demoLimitReached = function (): RedirectResponse {
+            Inertia::flash('error', __('Too many demos started. Try again soon.'));
+
+            return redirect(route('login', absolute: false));
+        };
+
         RateLimiter::for('demo', fn(Request $request): array => [
-            Limit::perMinute(10)->by('minute:' . $request->ip()),
-            Limit::perHour(60)->by('hour:' . $request->ip()),
+            Limit::perMinute(10)->by('minute:' . $request->ip())->response($demoLimitReached),
+            Limit::perHour(60)->by('hour:' . $request->ip())->response($demoLimitReached),
         ]);
         RateLimiter::for('invites', fn(Request $request): array => [
             Limit::perMinute(10)->by('minute:' . $request->user()?->id),

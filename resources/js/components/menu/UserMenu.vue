@@ -103,7 +103,7 @@ const avatarName = computed(() => {
                     "
                 />
 
-                <template v-if="settingStore.local_auth_enabled">
+                <template v-if="settingStore.local_auth_enabled && !settingStore.isDemo">
                     <MenuItem
                         label="Password"
                         :icon="Lock"

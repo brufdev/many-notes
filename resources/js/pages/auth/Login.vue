@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DemoRegistrationController from '@/actions/App/Http/Controllers/Auth/DemoRegistrationController';
 import LoginController from '@/actions/App/Http/Controllers/Auth/LoginController';
 import Checkbox from '@/components/form/Checkbox.vue';
 import Input from '@/components/form/Input.vue';
@@ -7,10 +8,13 @@ import Submit from '@/components/form/Submit.vue';
 import TextError from '@/components/form/TextError.vue';
 import TextLink from '@/components/form/TextLink.vue';
 import TextSuccess from '@/components/form/TextSuccess.vue';
+import DemoSponsor from '@/components/ui/DemoSponsor.vue';
+import { formatDemoMinutes } from '@/composables/useDemoCountdown';
 import ArrowDownTray from '@/icons/ArrowDownTray.vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
 import { register } from '@/routes';
 import { Form, Head, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 defineOptions({ layout: GuestLayout });
 
@@ -22,6 +26,8 @@ defineProps<{
 }>();
 
 const page = usePage();
+
+const demo = computed(() => page.props.app?.settings?.demo ?? null);
 </script>
 
 <template>
@@ -32,8 +38,26 @@ const page = usePage();
         <TextError v-if="page.flash.error" :text="page.flash.error" />
     </div>
 
+    <template v-if="demo">
+        <Form
+            v-slot="{ processing }"
+            v-bind="DemoRegistrationController.store.form()"
+            class="flex flex-col gap-2 inert:pointer-events-none"
+            disable-while-processing
+        >
+            <Submit label="Start the demo" full-width :processing="processing" />
+            <p class="text-light-base-700 dark:text-base-300 text-center text-sm">
+                Each demo lasts {{ formatDemoMinutes(demo.account_lifetime) }}
+            </p>
+        </Form>
+
+        <p v-if="demo.sponsor" class="mt-2 text-center text-sm">
+            <DemoSponsor :sponsor="demo.sponsor" label="Live demo hosted by" show-logo />
+        </p>
+    </template>
+
     <div
-        v-if="Object.values(providers).length > 0"
+        v-else-if="Object.values(providers).length > 0"
         class="flex justify-center gap-2 text-sm font-semibold"
     >
         <div v-for="provider in Object.values(providers)" :key="provider.value" class="w-1/2">
@@ -44,7 +68,7 @@ const page = usePage();
         </div>
     </div>
 
-    <template v-if="canLogInWithPassword">
+    <template v-if="canLogInWithPassword && !demo">
         <div v-if="Object.values(providers).length > 0" class="relative flex items-center">
             <div class="border-light-base-300 dark:border-base-500 flex-grow border-t"></div>
             <span class="mx-4 flex-shrink">Or continue with</span>

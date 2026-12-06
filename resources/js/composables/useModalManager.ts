@@ -19,9 +19,13 @@ export function useModalManager() {
         modalStack.value.pop();
     }
 
+    function closeAllModals() {
+        modalStack.value = [];
+    }
+
     const activeModal = computed(() => {
         return modalStack.value.at(-1) ?? null;
     });
 
-    return { modalStack, activeModal, openModal, closeModal };
+    return { modalStack, activeModal, openModal, closeModal, closeAllModals };
 }

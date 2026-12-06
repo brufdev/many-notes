@@ -36,10 +36,11 @@ it('does not start the demo when demo mode is disabled', function (): void {
     $this->assertDatabaseCount('users', 1);
 });
 
-it('does not start the demo before the first reset', function (): void {
+it('does not start the demo without a super admin', function (): void {
     $response = $this->post(route('demo.registration.store'));
 
-    $response->assertServiceUnavailable();
+    $response->assertRedirect(route('login'));
+    $response->assertInertiaFlash('error', "The demo isn't ready. Try again soon.");
     $this->assertGuest();
     $this->assertDatabaseCount('users', 0);
 });
@@ -54,7 +55,8 @@ it('limits demo starts to 10 per minute per IP', function (): void {
 
     $response = $this->post(route('demo.registration.store'));
 
-    $response->assertTooManyRequests();
+    $response->assertRedirect(route('login'));
+    $response->assertInertiaFlash('error', 'Too many demos started. Try again soon.');
     $this->assertDatabaseCount('users', 11);
     $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
         ->post(route('demo.registration.store'))
@@ -66,7 +68,8 @@ it('limits demo starts to 60 per hour per IP', function (): void {
     // Fill the hour without creating accounts
     for ($minute = 1; $minute <= 6; $minute++) {
         for ($start = 1; $start <= 10; $start++) {
-            $this->post(route('demo.registration.store'))->assertServiceUnavailable();
+            $this->post(route('demo.registration.store'))
+                ->assertInertiaFlash('error', "The demo isn't ready. Try again soon.");
         }
 
         $this->travel(1)->minutes();
@@ -77,6 +80,7 @@ it('limits demo starts to 60 per hour per IP', function (): void {
 
     $response = $this->post(route('demo.registration.store'));
 
-    $response->assertTooManyRequests();
+    $response->assertRedirect(route('login'));
+    $response->assertInertiaFlash('error', 'Too many demos started. Try again soon.');
     $this->assertDatabaseCount('users', 1);
 });

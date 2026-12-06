@@ -2,9 +2,9 @@
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { useModalManager } from '@/composables/useModalManager';
 import XMark from '@/icons/XMark.vue';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 
-const { activeModal, closeModal } = useModalManager();
+const { activeModal, closeModal, closeAllModals } = useModalManager();
 const modalContainer = ref<HTMLElement | null>(null);
 
 function trapFocus(event: KeyboardEvent) {
@@ -48,9 +48,17 @@ function trapFocus(event: KeyboardEvent) {
     }
 }
 
+const isPersistent = computed(() => activeModal.value?.props?.persistent === true);
+
+function dismiss() {
+    if (!isPersistent.value) {
+        closeModal();
+    }
+}
+
 function handleKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
-        closeModal();
+        dismiss();
     } else if (event.key === 'Tab') {
         trapFocus(event);
     }
@@ -77,7 +85,7 @@ async function handleFocus() {
 const filteredProps = computed(() => {
     if (!activeModal.value?.props) return {};
 
-    const { title: _title, top: _top, ...rest } = activeModal.value.props;
+    const { title: _title, top: _top, persistent: _persistent, ...rest } = activeModal.value.props;
 
     return rest;
 });
@@ -89,6 +97,11 @@ watch(activeModal, async modal => {
     } else {
         document.removeEventListener('keydown', handleKeyDown);
     }
+});
+
+onUnmounted(() => {
+    closeAllModals();
+    document.removeEventListener('keydown', handleKeyDown);
 });
 </script>
 
@@ -103,7 +116,7 @@ watch(activeModal, async modal => {
                         'fixed inset-0 z-50 flex justify-center sm:py-5',
                         activeModal.props?.top ? 'items-start' : 'items-end sm:items-center',
                     ]"
-                    @click.self="closeModal"
+                    @click.self="dismiss"
                 >
                     <div
                         ref="modalContainer"
@@ -116,7 +129,12 @@ watch(activeModal, async modal => {
                             <h3 class="text-lg">
                                 {{ activeModal.props?.title }}
                             </h3>
-                            <BaseButton class="px-1" aria-label="Close" @click="closeModal">
+                            <BaseButton
+                                v-if="!isPersistent"
+                                class="px-1"
+                                aria-label="Close"
+                                @click="closeModal"
+                            >
                                 <XMark class="h-5 w-5" aria-hidden="true" />
                             </BaseButton>
                         </div>

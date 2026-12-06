@@ -11,6 +11,7 @@ use App\Models\Vault;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 final readonly class DemoRegistrationController
 {
@@ -19,7 +20,11 @@ final readonly class DemoRegistrationController
         GetSuperAdmin $getSuperAdmin,
         CreateDemoUser $createDemoUser,
     ): RedirectResponse {
-        abort_unless($getSuperAdmin->handle() instanceof User, 503, __("The demo isn't ready"));
+        if (!$getSuperAdmin->handle() instanceof User) {
+            Inertia::flash('error', __("The demo isn't ready. Try again soon."));
+
+            return redirect(route('login', absolute: false));
+        }
 
         $user = $createDemoUser->handle();
 

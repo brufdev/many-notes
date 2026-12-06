@@ -6,10 +6,12 @@ import SecondaryButton from '@/components/ui/SecondaryButton.vue';
 import { useModalManager } from '@/composables/useModalManager';
 import { useRequest } from '@/composables/useRequest';
 import { useToast } from '@/composables/useToast';
+import { useSettingStore } from '@/stores/setting';
 import { useUserStore } from '@/stores/user';
 import { User } from '@/types';
 
 const userStore = useUserStore();
+const settingStore = useSettingStore();
 const { closeModal } = useModalManager();
 const { createToast } = useToast();
 
@@ -44,8 +46,9 @@ const handleSubmit = () => {
             type="text"
             placeholder="Name"
             :error="form.errors.name"
+            :readonly="settingStore.isDemo"
             required
-            autofocus
+            :autofocus="!settingStore.isDemo"
         />
         <ModelInput
             v-model="form.email"
@@ -53,11 +56,17 @@ const handleSubmit = () => {
             type="email"
             placeholder="Email"
             :error="form.errors.email"
+            :readonly="settingStore.isDemo"
             required
         />
-        <div class="flex justify-end gap-2 py-1">
-            <SecondaryButton @click="closeModal">Cancel</SecondaryButton>
-            <Submit label="Save" :processing="form.processing" />
+        <div class="flex items-center justify-end gap-2 py-1">
+            <p v-if="settingStore.isDemo" class="text-warning-600 mr-auto text-sm font-medium">
+                Disabled in the demo
+            </p>
+            <SecondaryButton @click="closeModal">
+                {{ settingStore.isDemo ? 'Close' : 'Cancel' }}
+            </SecondaryButton>
+            <Submit v-if="!settingStore.isDemo" label="Save" :processing="form.processing" />
         </div>
     </form>
 </template>
