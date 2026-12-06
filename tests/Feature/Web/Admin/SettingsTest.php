@@ -7,6 +7,7 @@ use App\Events\SettingUpdatedEvent;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -47,6 +48,20 @@ it('updates only the given setting', function (string $name, string $other): voi
     'registration' => ['registration', 'auto_update_check'],
     'automatic update check' => ['auto_update_check', 'registration'],
 ]);
+
+it('forgets the latest release when the update check is turned off', function (): void {
+    Event::fake();
+    Cache::put('app:latest_version', '0.19.0');
+    $this->actingAs(User::factory()->admin()->create());
+
+    $this->patch(route('admin.settings.update'), ['registration' => false]);
+
+    expect(Cache::get('app:latest_version'))->toBe('0.19.0');
+
+    $this->patch(route('admin.settings.update'), ['auto_update_check' => false]);
+
+    expect(Cache::has('app:latest_version'))->toBeFalse();
+});
 
 it('lets admins join the admin channel', function (UserRole $role): void {
     $authorize = Broadcast::driver()->getChannels()->get('Admin');

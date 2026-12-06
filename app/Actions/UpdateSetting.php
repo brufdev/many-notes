@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Events\SettingUpdatedEvent;
 use App\Models\Setting;
+use Illuminate\Support\Facades\Cache;
 
 final readonly class UpdateSetting
 {
@@ -13,6 +14,10 @@ final readonly class UpdateSetting
     public function handle(Setting $setting, array $attributes): void
     {
         $setting->update($attributes);
+
+        if (!$setting->auto_update_check) {
+            Cache::forget('app:latest_version');
+        }
 
         // Broadcast events
         broadcast(new SettingUpdatedEvent())->toOthers();

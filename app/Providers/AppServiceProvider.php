@@ -7,7 +7,6 @@ namespace App\Providers;
 use App\Models\Setting;
 use App\Services\FilesystemManager;
 use Carbon\CarbonImmutable;
-use Exception;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\CanResetPassword;
@@ -16,10 +15,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -61,7 +58,6 @@ final class AppServiceProvider extends ServiceProvider
         $this->configureVite();
         $this->configureSocialite();
         $this->configureInertiaExceptions();
-        $this->checkForUpdates();
     }
 
     /** Bind the application's settings singleton. */
@@ -206,38 +202,6 @@ final class AppServiceProvider extends ServiceProvider
             return $response->render('Error', [
                 'status' => $response->statusCode(),
             ]);
-        });
-    }
-
-    /** Check for updates. */
-    private function checkForUpdates(): void
-    {
-        if ($this->app->runningInConsole()) {
-            return;
-        }
-
-        $autoUpdateCheck = $this->app->make(Setting::class)->auto_update_check;
-        $cachedLatestVersion = Cache::get('app:latest_version');
-
-        if (!$autoUpdateCheck || $cachedLatestVersion !== null) {
-            return;
-        }
-
-        defer(function (): void {
-            $githubApiUrl = 'https://api.github.com/repos/brufdev/many-notes/releases/latest';
-            $defaultVersion = '0.0.0';
-
-            try {
-                $response = Http::retry(3, 100)->get($githubApiUrl);
-                /** @var string $latestVersion */
-                $latestVersion = $response->successful()
-                    ? $response->json('tag_name', $defaultVersion)
-                    : $defaultVersion;
-            } catch (Exception) {
-                $latestVersion = $defaultVersion;
-            }
-
-            Cache::put('app:latest_version', mb_ltrim($latestVersion, 'v'), now()->addHours(24));
         });
     }
 }
