@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Events\NotificationDeletedEvent;
 use App\Events\VaultDeletedEvent;
 use App\Events\VaultListUpdatedEvent;
 use App\Exceptions\InvalidVaultPath;
 use App\Models\Scopes\SupportedVaultNodeScope;
+use App\Models\User;
 use App\Models\Vault;
-use App\Notifications\CollaborationAccepted;
-use App\Notifications\CollaborationDeclined;
-use App\Notifications\CollaborationInvited;
+use App\Notifications\VaultCollaborationInvitationReceived;
 use Exception;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
@@ -31,19 +31,14 @@ final readonly class DeleteVault
             // Delete invites and collaborators
             $vault->collaborators()->detach();
 
-            // Delete notifications
-            $notifications = DatabaseNotification::query()
-                ->whereIn('type', [
-                    CollaborationInvited::class,
-                    CollaborationAccepted::class,
-                    CollaborationDeclined::class,
-                ])
+            // Delete invite notifications
+            $invites = DatabaseNotification::query()
+                ->where('type', VaultCollaborationInvitationReceived::class)
+                ->where('data->vault_id', $vault->id)
                 ->get();
 
-            foreach ($notifications as $notification) {
-                if ($notification->data['vault_id'] === $vault->id) {
-                    $notification->delete();
-                }
+            foreach ($invites as $invite) {
+                $invite->delete();
             }
 
             // Delete vault from database
@@ -67,6 +62,13 @@ final readonly class DeleteVault
         }
 
         broadcast(new VaultDeletedEvent($vault))->toOthers();
+
+        foreach ($invites as $invite) {
+            /** @var User $invitee */
+            $invitee = $invite->notifiable;
+
+            broadcast(new NotificationDeletedEvent($invitee, $invite))->toOthers();
+        }
     }
 
     private function deleteFromDatabase(Vault $vault): void

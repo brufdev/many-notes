@@ -42,9 +42,11 @@ it('deletes a user with their vaults, files and sessions', function (): void {
 it('deletes a user with collaborators on their vaults', function (): void {
     $user = User::factory()->create();
     $collaborator = User::factory()->create();
+    $invitee = User::factory()->create();
     $vault = app(CreateVault::class)->handle($user, ['name' => 'Shared']);
     app(CreateVaultCollaboration::class)->handle($vault, $collaborator);
     app(AcceptVaultCollaboration::class)->handle($vault, $collaborator);
+    app(CreateVaultCollaboration::class)->handle($vault, $invitee);
     $ownVault = app(CreateVault::class)->handle($collaborator, ['name' => 'Own']);
     app(CreateVaultNode::class)->handle($ownVault, ['is_file' => true, 'name' => 'Plan', 'extension' => 'md']);
 

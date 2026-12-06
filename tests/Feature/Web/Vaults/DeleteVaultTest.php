@@ -8,9 +8,11 @@ use App\Actions\CreateVaultCollaboration;
 use App\Actions\CreateVaultNode;
 use App\Actions\DeclineVaultCollaboration;
 use App\Actions\GetPathFromVault;
+use App\Events\NotificationDeletedEvent;
 use App\Models\User;
 use App\Models\Vault;
 use App\Models\VaultNode;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
 it('deletes a vault with invites, collaborators and related notifications', function (): void {
@@ -45,6 +47,7 @@ it('deletes a vault with invites, collaborators and related notifications', func
 
     expect($user->vaults()->count())->toBe(1);
 
+    Event::fake([NotificationDeletedEvent::class]);
     $this->actingAs($user);
 
     $this->delete(route('vaults.destroy', ['vault' => $vault->id]));
@@ -52,6 +55,8 @@ it('deletes a vault with invites, collaborators and related notifications', func
     expect($user->vaults()->count())->toBe(0);
     $path = new GetPathFromVault()->handle($vault);
     expect(Storage::disk('local')->path($path))->not->toBeDirectory();
+    expect($collaborators->get(2)->notifications()->count())->toBe(0);
+    Event::assertDispatchedTimes(NotificationDeletedEvent::class, 1);
 });
 
 it('deletes a vault without a folder in the disk', function (): void {
