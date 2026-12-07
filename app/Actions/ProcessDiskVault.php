@@ -22,14 +22,24 @@ final readonly class ProcessDiskVault
             return;
         }
 
-        $vault = new CreateVault()->handle($user, [
+        $vault = app(CreateVault::class)->handle($user, [
             'name' => basename($path),
         ]);
 
         $this->processDirectory($disk, $vault, $path);
 
-        new ProcessVaultLinks()->handle($vault);
-        new ProcessVaultTags()->handle($vault);
+        $templatesNode = $vault->nodes()
+            ->where('is_file', false)
+            ->where('name', 'like', '%Templates')
+            ->orderBy('id')
+            ->first();
+
+        if ($templatesNode !== null) {
+            $vault->update(['templates_node_id' => $templatesNode->id]);
+        }
+
+        app(ProcessVaultLinks::class)->handle($vault);
+        app(ProcessVaultTags::class)->handle($vault);
     }
 
     private function processDirectory(
@@ -38,7 +48,7 @@ final readonly class ProcessDiskVault
         string $path,
         ?int $parentId = null,
     ): void {
-        $createVaultNode = new CreateVaultNode();
+        $createVaultNode = app(CreateVaultNode::class);
         $directories = $disk->directories($path);
         $files = $disk->files($path);
         $attributes = [
