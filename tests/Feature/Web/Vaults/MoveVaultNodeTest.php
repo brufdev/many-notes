@@ -290,6 +290,37 @@ it('does not move a node to be its own parent', function (): void {
     $response->assertUnprocessable();
 });
 
+it('does not move a folder into its own subfolder', function (): void {
+    $user = User::factory()->create();
+    $vault = app(CreateVault::class)->handle($user, ['name' => fake()->words(3, true)]);
+    $folder = app(CreateVaultNode::class)->handle($vault, [
+        'is_file' => false,
+        'name' => fake()->words(3, true),
+    ]);
+    $subfolder = app(CreateVaultNode::class)->handle($vault, [
+        'parent_id' => $folder->id,
+        'is_file' => false,
+        'name' => fake()->words(3, true),
+    ]);
+    $nestedSubfolder = app(CreateVaultNode::class)->handle($vault, [
+        'parent_id' => $subfolder->id,
+        'is_file' => false,
+        'name' => fake()->words(3, true),
+    ]);
+
+    $response = $this->actingAs($user)
+        ->patch(
+            route('vaults.nodes.move', [
+                'vault' => $vault->id,
+                'node' => $folder->id,
+            ]),
+            ['parent_id' => $nestedSubfolder->id],
+        );
+
+    $response->assertUnprocessable();
+    expect($folder->refresh()->parent_id)->toBeNull();
+});
+
 it('does not move a node to be a child of a non-existing folder', function (): void {
     $user = User::factory()->create();
     $vault = app(CreateVault::class)->handle($user, ['name' => fake()->words(3, true)]);

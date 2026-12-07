@@ -35,6 +35,12 @@ final readonly class VaultNodeMoveController
             abort_if(!$parent, 404, 'Parent node not found');
 
             abort_if($parent->is_file, 422, 'Parent node cannot be a file');
+
+            abort_if(
+                $node->descendants()->whereKey($parent->id)->exists(),
+                422,
+                'A folder cannot move into its own subfolder',
+            );
         }
 
         // Generate a new filename if it already exists in the destination folder
