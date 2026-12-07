@@ -87,20 +87,14 @@ export function useVaultActions() {
     }
 
     function openFilePath(path: string): void {
-        if (!vaultStore.id || !vaultTreeStore.getSelectedFileId()) {
-            return;
-        }
+        const openedFile = page.props.openedFile?.file;
 
-        const recentFile = vaultRecentFileStore.recentFiles.find(
-            f => f.id === vaultTreeStore.getSelectedFileId()
-        );
-
-        if (!recentFile) {
+        if (!vaultStore.id || !openedFile) {
             return;
         }
 
         const resolvedPath = resolvePaths(
-            decodeURIComponent(recentFile.full_path),
+            decodeURIComponent(openedFile.full_path),
             decodeURIComponent(path)
         );
         const file = vaultOpenedFileStore.links.find(l => l.full_path === resolvedPath);

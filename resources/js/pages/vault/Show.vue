@@ -222,6 +222,7 @@ useEcho<{ data: VaultOpenedFileData }>(
             return;
         }
 
+        openedFile.value.file.full_path = payload.data.file.full_path;
         vaultOpenedFileStore.set(payload.data.links, payload.data.backlinks, payload.data.tags);
     }
 );
