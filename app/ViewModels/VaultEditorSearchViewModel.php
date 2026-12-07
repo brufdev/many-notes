@@ -17,7 +17,6 @@ final readonly class VaultEditorSearchViewModel
         public ?string $extension,
         public string $full_path,
         public string $full_path_encoded,
-        public string $dir_name,
         public ?CarbonImmutable $updated_at,
     ) {
         //
@@ -28,7 +27,6 @@ final readonly class VaultEditorSearchViewModel
         $extension = $node->extension ? ".{$node->extension}" : '';
         $fullPath = "/{$node->fullPath()}{$extension}";
         $fullPathEncoded = preg_replace('/\s/', '%20', $fullPath);
-        $dirName = '/' . preg_replace('/' . $node->name . '$/', '', $fullPath);
 
         return new self(
             $node->id,
@@ -37,7 +35,6 @@ final readonly class VaultEditorSearchViewModel
             $node->extension,
             $fullPath,
             $fullPathEncoded ?? '',
-            $dirName,
             $node->updated_at,
         );
     }
@@ -52,7 +49,6 @@ final readonly class VaultEditorSearchViewModel
             'extension' => $this->extension,
             'full_path' => $this->full_path,
             'full_path_encoded' => $this->full_path_encoded,
-            'dir_name' => $this->dir_name,
             'updated_at' => $this->updated_at,
         ];
     }
