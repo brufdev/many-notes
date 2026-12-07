@@ -15,31 +15,30 @@ It uses a database to power its features, but your files are also saved in the f
 
 Vaults are simply storage containers for your files, and Many Notes lets you choose to keep all your files in one vault or organize them into separate vaults.
 
-<br>
-
-> [!IMPORTANT]  
-> It is recommended to run Many Notes behind a reverse proxy serving the application with HTTPS. This not only secures your traffic but also gives you access to additional features like PWA support or copying to clipboard from code blocks.
-
 ## Preview
 
 ![Screenshot](./art/theme-light.png?raw=true)
 *Light theme*
 
+Try the [live demo](https://demo.example.com), hosted by Simafri.
+
 ## Features
 
 - **Multiple users**: Protect your files behind authentication
 - **Multiple vaults per user**: Choose how to organize your files
-- **OpenID Connect and OAuth**: Authenticate with most login providers
+- **OpenID Connect and OAuth**: Log in with most providers and link them to your account
+- **Admin area**: Manage users, registration and account recovery
 - **Collaboration**: Invite other users to access your vaults
-- **Broadcasting**: Real-time, live-updating user interfaces
+- **Real-time updates**: See changes from other users and devices as they happen
 - **File search**: Experience a fast and typo-tolerant search
-- **Tree view explorer**: Fast navigation with relevant actions in the context menu
+- **Tree view explorer**: Fast navigation, downloads and other actions in the context menu
 - **Advanced Markdown editor**: Write your Markdown notes faster
-- **Automatic saving**: Focus on writing; saving is automatic
+- **Automatic saving**: Focus on writing while your notes save as you type
 - **Templates**: Maintain consistent formatting for your notes
 - **Links/backlinks/tags**: Improve note organization by connecting related notes
+- **Attachments**: View images, PDFs, audio and video alongside your notes
 - **Export to PDF**: Convert your Markdown notes into shareable PDFs
-- **Import/export vaults**: Easily back up and restore your vaults
+- **Import/export vaults**: Back up and restore vaults without losing a single file
 - **Automatic update check**: Notifies you when a new version is available
 - **Starter vault**: Helps you get started with Many Notes
 - **Light/dark theme**: Automatically selected based on your system settings
@@ -56,6 +55,9 @@ If you find this project useful, consider supporting its development:
 ## Installation
 
 **Read the [upgrading guide](./UPGRADING.md) if you are upgrading from a previous version.**
+
+> [!IMPORTANT]  
+> It is recommended to run Many Notes behind a reverse proxy serving the application with HTTPS. This not only secures your traffic but also gives you access to additional features like PWA support or copying to clipboard from code blocks.
 
 Download the [`compose.yaml`](./docker/compose.yaml) file:
 
@@ -116,6 +118,15 @@ Increase the upload size limit to allow for the import of larger files. For exam
 environment:
   - PHP_POST_MAX_SIZE=1G
   - PHP_UPLOAD_MAX_FILE_SIZE=1G
+```
+
+### Custom unzipped import size limit (default: 1G)
+
+Increase the unzipped size limit to allow for the import of larger vaults. For example, if you want to increase the limit to 5 GB, add:
+
+```yaml
+environment:
+  - SETTINGS_IMPORT_MAX_UNZIPPED_SIZE=5G
 ```
 
 ### Enable OpenID Connect and OAuth providers
