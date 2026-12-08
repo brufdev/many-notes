@@ -20,7 +20,7 @@ Vaults are simply storage containers for your files, and Many Notes lets you cho
 ![Screenshot](./art/theme-light.png?raw=true)
 *Light theme*
 
-Try the [live demo](https://demo.manynotes.app), hosted by Simafri.
+Try the [live demo](https://demo.manynotes.app), hosted by [Simafri](https://www.simafri.com/en/managed-vps/).
 
 ## Features
 
