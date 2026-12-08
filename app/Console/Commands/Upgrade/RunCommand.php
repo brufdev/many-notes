@@ -22,6 +22,7 @@ final class RunCommand extends Command
         'upgrade:update-collaboration-notifications',
         'upgrade:process-links',
         'upgrade:process-tags',
+        'upgrade:reimport-data-into-typesense',
     ];
 
     /**
