@@ -8,9 +8,11 @@ The service in the documented `compose.yaml` files is now called `app` instead o
 
 Each install now generates its own keys on the first start, so everyone is logged out once after the update.
 
-The installation guide now uses bind mounts. If you are using Docker volumes and want to keep using them, you can keep your `volumes:` entries in your `compose.yaml`. If you are using bind mounts, the `Dockerfile` is no longer needed. Read the [installation guide](./README.md#installation) for the instructions.
+The installation guide now uses bind mounts. If you are using Docker volumes and want to keep using them, you can keep your `volumes:` entries in your `compose.yaml`. If you are using bind mounts, replace `build:` with `image: brufdev/many-notes:latest`, move the `UID` and `GID` build args to the `PUID` and `PGID` environment variables, and delete the `Dockerfile`. On the first start, Many Notes changes the owner of the shared folders to `PUID` and `PGID`. Read the [installation guide](./README.md#installation) for the instructions.
 
 Styles and scripts now load from the address you use to open Many Notes, not always from `APP_URL`. If pages load without styles behind a reverse proxy, read the [FAQs](./docs/support/faqs.md#the-page-loads-without-styles-behind-a-reverse-proxy).
+
+**Settings** in the user menu is now **Admin**, which opens the admin area with the settings and the list of users.
 
 ### Accounts and logging in
 
