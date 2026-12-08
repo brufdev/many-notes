@@ -9,6 +9,19 @@ use Illuminate\Support\Facades\DB;
 
 final class RunCommand extends Command
 {
+    public const array COMMANDS = [
+        'upgrade:process-links',
+        'upgrade:sync-database-notes',
+        'upgrade:create-startup-vault',
+        'upgrade:reimport-data-into-typesense',
+        'upgrade:set-super-admin',
+        'upgrade:process-links',
+        'upgrade:reimport-data-into-typesense',
+        'upgrade:sync-database-notes',
+        'upgrade:sync-database-notes',
+        'upgrade:update-collaboration-notifications',
+    ];
+
     /**
      * The name and signature of the console command.
      *
@@ -26,36 +39,20 @@ final class RunCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): void
-    {
-        $commands = [
-            'upgrade:process-links',
-            'upgrade:sync-database-notes',
-            'upgrade:create-startup-vault',
-            'upgrade:reimport-data-into-typesense',
-            'upgrade:set-super-admin',
-            'upgrade:process-links',
-            'upgrade:reimport-data-into-typesense',
-            'upgrade:sync-database-notes',
-            'upgrade:sync-database-notes',
-            'upgrade:update-collaboration-notifications',
-        ];
-
-        $this->executeCommands($commands);
-    }
-
-    /**
-     * @param list<string> $commands
-     */
-    private function executeCommands(array $commands): void
+    public function handle(): int
     {
         $commandsExecuted = $this->getTotalCommandsExecuted();
-        $commandsTotal = count($commands);
+        $commandsTotal = count(self::COMMANDS);
 
         for ($i = $commandsExecuted; $i < $commandsTotal; $i++) {
-            $this->call($commands[$i]);
+            if ($this->call(self::COMMANDS[$i]) !== self::SUCCESS) {
+                return self::FAILURE;
+            }
+
             DB::table('upgrades')->update(['executed' => $i + 1]);
         }
+
+        return self::SUCCESS;
     }
 
     private function getTotalCommandsExecuted(): int
