@@ -1,4 +1,5 @@
 #!/command/execlineb -P
 with-contenv
 envfile /var/www/html/storage/app/private/.keys.env
+s6-notifyoncheck -n 0
 /opt/typesense-server --data-dir=/var/www/html/typesense --api-address=127.0.0.1 --peering-address=127.0.0.1

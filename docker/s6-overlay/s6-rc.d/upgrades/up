@@ -1,0 +1,3 @@
+with-contenv
+foreground { php /var/www/html/artisan upgrade:run }
+exit 0

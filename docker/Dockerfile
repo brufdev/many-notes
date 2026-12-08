@@ -16,12 +16,7 @@ USER root
 ENV GLOG_minloglevel=1
 COPY --from=typesense-stripped --chmod=755 /opt/typesense-server /opt/typesense-server
 COPY --chmod=755 ./docker/nginx/reverb.conf /etc/nginx/server-opts.d/reverb.conf
-COPY --chmod=755 ./docker/s6-overlay/demo-setup/ /etc/s6-overlay/s6-rc.d/demo-setup
-COPY --chmod=755 ./docker/s6-overlay/queue/ /etc/s6-overlay/s6-rc.d/queue
-COPY --chmod=755 ./docker/s6-overlay/reverb/ /etc/s6-overlay/s6-rc.d/reverb
-COPY --chmod=755 ./docker/s6-overlay/scheduler/ /etc/s6-overlay/s6-rc.d/scheduler
-COPY --chmod=755 ./docker/s6-overlay/typesense/ /etc/s6-overlay/s6-rc.d/typesense
-COPY --chmod=755 ./docker/s6-overlay/user/ /etc/s6-overlay/user-bundles.d/user/contents.d
+COPY --chmod=755 ./docker/s6-overlay/ /etc/s6-overlay/
 COPY --chmod=755 ./docker/entrypoint /etc/entrypoint.d
 STOPSIGNAL SIGTERM
 
@@ -38,7 +33,7 @@ ARG PUID=1000
 ARG PGID=1000
 ENV PHP_MEMORY_LIMIT=1G \
     XDEBUG_MODE=off
-COPY --chmod=755 ./docker/s6-overlay-dev/queue/run /etc/s6-overlay/s6-rc.d/queue/run
+COPY --chmod=755 ./docker/s6-overlay-dev/ /etc/s6-overlay/
 COPY --chmod=755 ./docker/entrypoint-dev/ /etc/entrypoint.d/
 RUN install-php-extensions xdebug \
     && docker-php-serversideup-set-id www-data "$PUID":"$PGID" \
