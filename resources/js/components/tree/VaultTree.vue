@@ -235,6 +235,7 @@ provide('vaultTreeDragAndDrop', {
                                     "
                                 />
                                 <MenuItem
+                                    v-if="userId === vaultStore.user?.id"
                                     label="Edit vault"
                                     :icon="PencilSquare"
                                     @click="

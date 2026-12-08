@@ -40,4 +40,12 @@ final readonly class VaultPolicy
     {
         return $user->id === $vault->created_by;
     }
+
+    /**
+     * Determine whether the user can rename the model.
+     */
+    public function rename(User $user, Vault $vault): bool
+    {
+        return $user->id === $vault->created_by;
+    }
 }

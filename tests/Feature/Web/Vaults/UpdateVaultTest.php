@@ -54,6 +54,36 @@ it('keeps files without a node when renaming a vault', function (): void {
         ->toBe('{}');
 });
 
+it('allows a collaborator to set the templates folder', function (): void {
+    [$owner, $collaborator] = User::factory(2)->create();
+    $vault = Vault::factory()->for($owner)->create();
+    $vault->collaborators()->attach($collaborator, ['accepted' => 1]);
+    $folder = VaultNode::factory()->for($vault)->create();
+
+    $this->actingAs($collaborator)
+        ->patchJson(route('vaults.update', ['vault' => $vault->id]), ['templates_node_id' => $folder->id])
+        ->assertOk();
+
+    expect($vault->refresh()->templates_node_id)->toBe($folder->id);
+});
+
+it('forbids a collaborator from renaming a vault', function (): void {
+    [$owner, $collaborator] = User::factory(2)->create();
+    $vault = Vault::factory()->for($owner)->create(['name' => 'Notes']);
+    $vault->collaborators()->attach($collaborator, ['accepted' => 1]);
+    $folder = VaultNode::factory()->for($vault)->create();
+
+    $this->actingAs($collaborator)
+        ->patchJson(route('vaults.update', ['vault' => $vault->id]), [
+            'name' => 'Work',
+            'templates_node_id' => $folder->id,
+        ])
+        ->assertForbidden();
+
+    expect($vault->refresh()->name)->toBe('Notes');
+    expect($vault->templates_node_id)->toBeNull();
+});
+
 it('forbids users without permission from updating a vault', function (): void {
     [$owner, $user] = User::factory(2)->create();
     app(CreateVault::class)->handle($owner, ['name' => 'Work']);
@@ -172,35 +202,6 @@ it('does not rename a vault to an invalid name', function (string $name, string 
     'starting with a dot' => ['.vault', 'Cannot start with a dot.'],
     'link characters' => ['#vault', 'Cannot contain #'],
 ]);
-
-it('checks the name against the owner vaults when a collaborator renames a vault', function (string $name): void {
-    [$alice, $bob] = User::factory(2)->create();
-    $secrets = app(CreateVault::class)->handle($alice, ['name' => 'Secrets']);
-    Storage::disk('local')->put(app(GetPathFromVault::class)->handle($secrets) . 'private.md', 'private');
-    $shared = app(CreateVault::class)->handle($alice, ['name' => 'Shared']);
-    $shared->collaborators()->attach($bob, ['accepted' => 1]);
-
-    $this->actingAs($bob)
-        ->patchJson(route('vaults.update', ['vault' => $shared->id]), ['name' => $name])
-        ->assertJsonValidationErrors(['name' => 'The name has already been taken.']);
-
-    expect($shared->refresh()->name)->toBe('Shared');
-    expect(Storage::disk('local')->exists(app(GetPathFromVault::class)->handle($shared)))->toBeTrue();
-    expect(Storage::disk('local')->get(app(GetPathFromVault::class)->handle($secrets) . 'private.md'))->toBe('private');
-})->with(['same case' => 'Secrets', 'other case' => 'SECRETS']);
-
-it('allows a collaborator to rename a vault to the name of one of their own vaults', function (): void {
-    [$alice, $bob] = User::factory(2)->create();
-    app(CreateVault::class)->handle($bob, ['name' => 'Ideas']);
-    $shared = app(CreateVault::class)->handle($alice, ['name' => 'Shared']);
-    $shared->collaborators()->attach($bob, ['accepted' => 1]);
-
-    $this->actingAs($bob)
-        ->patchJson(route('vaults.update', ['vault' => $shared->id]), ['name' => 'Ideas'])
-        ->assertOk();
-
-    expect($shared->refresh()->name)->toBe('Ideas');
-});
 
 it('does not rename a vault to a case variant of an existing name', function (): void {
     $user = User::factory()->create();

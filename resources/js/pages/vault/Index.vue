@@ -152,6 +152,7 @@ useEcho(`User.${userId.value}`, 'VaultListUpdatedEvent', () => {
                                     <template #default="{ closeMenu }">
                                         <div class="min-w-[10rem]">
                                             <MenuItem
+                                                v-if="vault.created_by === userId"
                                                 label="Edit"
                                                 :icon="PencilSquare"
                                                 @click="

@@ -23,6 +23,10 @@ final class UpdateVaultRequest extends FormRequest
         /** @var Vault $vault */
         $vault = $this->route('vault');
 
+        if ($this->has('name') && $user->cannot('rename', $vault)) {
+            return false;
+        }
+
         return $user->can('update', $vault);
     }
 
