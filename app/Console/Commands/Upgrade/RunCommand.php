@@ -20,6 +20,8 @@ final class RunCommand extends Command
         'upgrade:sync-database-notes',
         'upgrade:sync-database-notes',
         'upgrade:update-collaboration-notifications',
+        'upgrade:process-links',
+        'upgrade:process-tags',
     ];
 
     /**
