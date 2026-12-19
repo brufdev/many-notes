@@ -1,8 +1,8 @@
-FROM node:26.14.0-trixie-slim AS node
+FROM node:26.15.1-trixie-slim AS node
 
 FROM typesense/typesense:30.2 AS typesense
 
-FROM serversideup/php:8.5-fpm-nginx-trixie-v5.2.4 AS php
+FROM serversideup/php:8.5-fpm-nginx-trixie-v5.2.9 AS php
 
 # Typesense-stripped: Typesense without debug symbols
 FROM php AS typesense-stripped
